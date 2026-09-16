@@ -1,0 +1,170 @@
+/* Confirmation Modal - Calm Luxury Styling */
+.confirm-modal__backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  background: rgba(10, 29, 55, 0.6);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  z-index: 10050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.confirm-modal {
+  background: #ffffff;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 480px;
+  box-shadow: 0 20px 40px rgba(10, 29, 55, 0.2);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+  position: relative;
+}
+
+.confirm-modal__header {
+  padding: 28px 28px 20px;
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+.confirm-modal__icon-box {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.55rem;
+  flex-shrink: 0;
+}
+
+.confirm-modal__icon-box.primary {
+  background: rgba(10, 29, 55, 0.08);
+  color: var(--primary-color);
+}
+
+.confirm-modal__icon-box.danger {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.confirm-modal__icon-box.warning {
+  background: #fffbeb;
+  color: #d97706;
+}
+
+.confirm-modal__title-area {
+  flex-grow: 1;
+}
+
+.confirm-modal__badge {
+  font-size: 0.72rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+  font-weight: 700;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.confirm-modal__title {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--primary-color);
+  margin: 0;
+}
+
+.confirm-modal__body {
+  padding: 0 28px 24px;
+  color: var(--body-text-color);
+  font-size: 0.95rem;
+  line-height: 1.65;
+}
+
+.confirm-modal__details-card {
+  background: var(--bg-neutral);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin-top: 16px;
+}
+
+.confirm-modal__actions {
+  padding: 18px 28px 26px;
+  background: #f8fafc;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.confirm-modal__btn-cancel {
+  background: #ffffff;
+  border: 1.5px solid var(--border-subtle);
+  color: var(--body-text-color);
+  padding: 9px 20px;
+  border-radius: var(--radius-btn);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.confirm-modal__btn-cancel:hover {
+  background: #f1f5f9;
+  color: var(--primary-color);
+}
+
+.confirm-modal__btn-confirm {
+  padding: 9px 24px;
+  border-radius: var(--radius-btn);
+  font-size: 0.88rem;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #ffffff;
+}
+
+.confirm-modal__btn-confirm.primary {
+  background: var(--primary-color);
+}
+
+.confirm-modal__btn-confirm.primary:hover {
+  background: #142f54;
+  transform: translateY(-1px);
+}
+
+.confirm-modal__btn-confirm.danger {
+  background: #dc2626;
+}
+
+.confirm-modal__btn-confirm.danger:hover {
+  background: #b91c1c;
+  transform: translateY(-1px);
+}
+
+.confirm-modal__btn-confirm.warning {
+  background: #d97706;
+}
+
+.confirm-modal__btn-confirm.warning:hover {
+  background: #b45309;
+  transform: translateY(-1px);
+}
+
+.confirm-modal__btn-confirm:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  transform: none;
+}

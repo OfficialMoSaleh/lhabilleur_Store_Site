@@ -1,0 +1,236 @@
+/* Lookbook & Editorial Spaces Styles */
+.lookbook__hero {
+  padding: 70px 0 40px;
+  text-align: center;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.lookbook__filter-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 30px;
+}
+
+.lookbook__tab-btn {
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  color: var(--body-text-color);
+  padding: 10px 22px;
+  border-radius: 30px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.lookbook__tab-btn:hover {
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+}
+
+.lookbook__tab-btn.active {
+  background: var(--primary-color);
+  color: #ffffff;
+  border-color: var(--primary-color);
+  box-shadow: 0 4px 12px rgba(10, 29, 55, 0.15);
+}
+
+/* Scene Card */
+.lookbook__scene-wrapper {
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  margin-bottom: 60px;
+  box-shadow: var(--shadow-calm);
+  transition: all 0.3s ease;
+}
+
+.lookbook__scene-wrapper:hover {
+  box-shadow: var(--shadow-hover);
+}
+
+.lookbook__scene-img-box {
+  position: relative;
+  height: 480px;
+  overflow: hidden;
+}
+
+.lookbook__scene-img-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lookbook__scene-wrapper:hover .lookbook__scene-img-box img {
+  transform: scale(1.02);
+}
+
+.lookbook__scene-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(180deg, rgba(10, 29, 55, 0.1) 0%, rgba(10, 29, 55, 0.65) 100%);
+  display: flex;
+  align-items: flex-end;
+  padding: 36px;
+}
+
+.lookbook__scene-meta {
+  color: #ffffff;
+  max-width: 650px;
+}
+
+.lookbook__scene-tag {
+  display: inline-block;
+  background: rgba(197, 155, 39, 0.9);
+  color: #ffffff;
+  font-size: 0.72rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 4px;
+  margin-bottom: 12px;
+}
+
+.lookbook__scene-title {
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin-bottom: 10px;
+}
+
+.lookbook__scene-subtitle {
+  font-size: 1rem;
+  color: rgba(255, 255, 255, 0.85);
+  line-height: 1.6;
+}
+
+/* Palette Swatches */
+.lookbook__palette-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.lookbook__palette-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: rgba(255, 255, 255, 0.7);
+  margin-right: 6px;
+}
+
+.lookbook__swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.6);
+}
+
+/* Featured Pieces in Scene */
+.lookbook__pieces-bar {
+  padding: 28px 36px;
+  background: #ffffff;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.lookbook__pieces-header {
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lookbook__piece-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--bg-neutral);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 12px 16px;
+  transition: all 0.25s ease;
+  height: 100%;
+  text-decoration: none;
+  color: inherit;
+}
+
+.lookbook__piece-card:hover {
+  background: #ffffff;
+  border-color: var(--primary-color);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(10, 29, 55, 0.06);
+}
+
+.lookbook__piece-img {
+  width: 58px;
+  height: 58px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: #ffffff;
+  padding: 4px;
+  border: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.lookbook__piece-info {
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.lookbook__piece-name {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--primary-color);
+  margin-bottom: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lookbook__piece-price {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--accent-gold);
+}
+
+.lookbook__piece-arrow {
+  color: var(--small-text-color);
+  font-size: 1.2rem;
+  transition: transform 0.2s ease;
+}
+
+.lookbook__piece-card:hover .lookbook__piece-arrow {
+  transform: translateX(4px);
+  color: var(--primary-color);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .lookbook__scene-img-box {
+    height: 360px;
+  }
+  .lookbook__scene-title {
+    font-size: 1.6rem;
+  }
+  .lookbook__scene-overlay {
+    padding: 20px;
+  }
+  .lookbook__pieces-bar {
+    padding: 20px;
+  }
+}

@@ -1,98 +1,169 @@
-import React from "react";
+import React, { useState } from "react";
 import "../styles/cart.css";
 import CommonSection from "../components/Ui/CommonSection";
 import Helmet from "../components/Helmet/Helmet";
-import {Container, Row, Col} from "react-bootstrap";
-import {motion} from "framer-motion";
-import {cartActions} from "../redux/slices/cartSlice";
-import {useSelector, useDispatch} from "react-redux";
-import {Link} from "react-router-dom";
+import { Container, Row, Col } from "react-bootstrap";
+import { cartActions } from "../redux/slices/cartSlice";
+import { useSelector, useDispatch } from "react-redux";
+import { Link } from "react-router-dom";
+import { toast } from "react-toastify";
 import unImage from "../assets/images/box_icon.svg";
+import ConfirmModal from "../components/Ui/ConfirmModal";
 
 function Cart() {
   const cartItems = useSelector((state) => state.cart.cartItems);
   const totalAmount = useSelector((state) => state.cart.totalAmount);
+  const totalQuantity = useSelector((state) => state.cart.totalQuantity);
+  const dispatch = useDispatch();
+
+  const [itemToDelete, setItemToDelete] = useState(null);
+
+  const handleConfirmDelete = () => {
+    if (itemToDelete) {
+      dispatch(cartActions.deleteItem(itemToDelete.id));
+      toast.info(`Removed ${itemToDelete.productName} from your bag`);
+      setItemToDelete(null);
+    }
+  };
 
   return (
-    <Helmet title="Cart">
-      <CommonSection title="Shopping Cart" />
+    <Helmet title="Cart | L'HABILLEUR">
+      <CommonSection title="Shopping Bag" />
 
-      <section>
+      <section className="py-5">
         <Container>
-          <Row>
-            <Col lg="9">
+          <Row className="g-4">
+            <Col lg="8" md="12">
               {cartItems.length === 0 ? (
-                <h2 className="fs-4 text-center py-5">
-                  No items added to the cart
-                </h2>
-              ) : (
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>Image</th>
-                      <th>Title</th>
-                      <th>Price</th>
-                      <th>Quantity</th>
-                      <th>Delete</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {cartItems.map((item, index) => (
-                      <Tr item={item} key={index} />
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </Col>
-            <Col lg="3">
-              <div className="subtotal-section">
-                <h6 className="d-flex align-items-center justify-content-between">
-                  Subtotal
-                  <span className="fs-4 fw-bold">${totalAmount}</span>
-                </h6>
-                <p className="mt-2">
-                  Taxes and shipping will be calculated at checkout
-                </p>
-                <div>
-                  <Link to="/checkout">
-                    <button className="buy__btn w-100">Checkout</button>
-                  </Link>
-                  <Link to="/shop">
-                    <button className="buy__btn w-100 mt-3">
-                      Continue Shopping
-                    </button>
+                <div className="cart__empty-state">
+                  <div className="cart__empty-icon">
+                    <i className="ri-shopping-cart-line"></i>
+                  </div>
+                  <h3>Your shopping bag is empty</h3>
+                  <p>Explore our curated collections of luxury home furnishings and accessories.</p>
+                  <Link to="/shop" className="buy__btn">
+                    <i className="ri-store-2-line"></i> Explore Atelier Collection
                   </Link>
                 </div>
+              ) : (
+                <div className="cart__table-card table-responsive">
+                  <table className="cart__table">
+                    <thead>
+                      <tr>
+                        <th>Product</th>
+                        <th>Price</th>
+                        <th className="text-center">Qty</th>
+                        <th className="text-end">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {cartItems.map((item, index) => (
+                        <Tr
+                          item={item}
+                          key={index}
+                          onDeleteClick={() => setItemToDelete(item)}
+                        />
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Col>
+
+            <Col lg="4" md="12">
+              <div className="cart__summary-card">
+                <h5>Bag Summary</h5>
+
+                <div className="cart__summary-row">
+                  <span>Total Items</span>
+                  <span className="fw-semibold text-dark">{totalQuantity} pcs</span>
+                </div>
+
+                <div className="cart__summary-row">
+                  <span>Subtotal</span>
+                  <span className="fw-semibold text-dark">${totalAmount}</span>
+                </div>
+
+                <div className="cart__summary-row">
+                  <span>Estimated Delivery</span>
+                  <span className="text-success fw-semibold">FREE</span>
+                </div>
+
+                <div className="cart__summary-row total">
+                  <span>Estimated Total</span>
+                  <span>${totalAmount}</span>
+                </div>
+
+                <p className="text-muted small mt-2 mb-0">
+                  Taxes, shipping addresses and payment confirmation are finalized securely at checkout.
+                </p>
+
+                {cartItems.length > 0 && (
+                  <Link to="/checkout" className="cart__checkout-btn">
+                    Proceed to Checkout <i className="ri-arrow-right-line ms-1"></i>
+                  </Link>
+                )}
+
+                <Link to="/shop" className="cart__continue-btn">
+                  Continue Shopping
+                </Link>
               </div>
             </Col>
           </Row>
         </Container>
       </section>
+
+      {/* Remove Item Confirmation Modal */}
+      <ConfirmModal
+        isOpen={Boolean(itemToDelete)}
+        onClose={() => setItemToDelete(null)}
+        onConfirm={handleConfirmDelete}
+        title="Remove Piece from Bag?"
+        badge="Bag Action"
+        message={`Are you sure you want to remove "${itemToDelete?.productName}" from your shopping bag?`}
+        confirmText="Remove Piece"
+        cancelText="Keep in Bag"
+        confirmVariant="danger"
+        icon="ri-delete-bin-line"
+      />
     </Helmet>
   );
 }
 
-const Tr = ({item}) => {
-  const dispatch = useDispatch();
-
-  const deleteProduct = () => {
-    dispatch(cartActions.deleteItem(item.id));
-  };
-
+const Tr = ({ item, onDeleteClick }) => {
   return (
     <tr>
       <td>
-        <img src={item.imgUrl ? item.imgUrl : unImage} alt={item.productName} />
+        <div className="d-flex align-items-center gap-3">
+          <img
+            src={item.imgUrl || unImage}
+            alt={item.productName}
+            className="cart__item-img"
+          />
+          <div>
+            <div className="cart__item-title">{item.productName}</div>
+            <span className="text-muted small">ID: #{item.id}</span>
+          </div>
+        </div>
       </td>
-      <td>{item.productName}</td>
-      <td>${item.price}</td>
-      <td>{item.quantity}</td>
       <td>
-        <motion.i
-          whileTap={{scale: 1.2}}
-          onClick={deleteProduct}
-          className="ri-delete-bin-line"
-        />
+        <span className="cart__item-price">${item.price}</span>
+      </td>
+      <td className="text-center">
+        <span className="badge bg-light text-dark border px-3 py-2 fw-semibold">
+          {item.quantity}
+        </span>
+      </td>
+      <td className="text-end">
+        <button
+          type="button"
+          onClick={onDeleteClick}
+          className="cart__delete-btn"
+          title="Remove from cart"
+          aria-label="Remove item"
+        >
+          <i className="ri-delete-bin-line" />
+        </button>
       </td>
     </tr>
   );

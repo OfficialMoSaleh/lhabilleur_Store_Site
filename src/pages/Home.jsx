@@ -1,14 +1,13 @@
 import React from "react";
-import {Link} from "react-router-dom";
-import {motion} from "framer-motion";
+import { Link } from "react-router-dom";
 import Helmet from "../components/Helmet/Helmet";
 import products from "../assets/data/products";
 import "../styles/home.css";
-import {Container, Row, Col} from "react-bootstrap";
+import { Container, Row, Col } from "react-bootstrap";
 import heroImg from "../assets/images/hero-img.png";
 import Services from "../services/Services";
 import ProductsList from "../components/Ui/ProductsList";
-import {useState, useEffect} from "react";
+import { useState, useEffect } from "react";
 import counterImg from "../assets/images/counter-timer-img.png";
 import Clock from "../components/Ui/Clock";
 
@@ -50,29 +49,28 @@ function Home() {
   }, []);
 
   return (
-    <Helmet title={"Home"}>
+    <Helmet title={"Home | L'HABILLEUR"}>
       <section className="hero__section">
         <Container>
-          <Row>
+          <Row className="align-items-center g-4">
             <Col lg="6" md="6">
               <div className="hero__content">
-                <p className="hero__subtitle">Trending product in {year}</p>
-                <h2>Make Your Interior More Minimalistic & Modern</h2>
-                <p>
-                  Lorem ipsum dolor sit, amet consectetur adipisicing elit. Ipsa
-                  officiis facere doloremque numquam libero obcaecati asperiores
-                  ipsum unde fuga totam.
+                <p className="hero__subtitle">Curated Collection &bull; {year}</p>
+                <h2>Make Your Interior Minimalistic & Timeless</h2>
+                <p className="hero__desc">
+                  Discover refined furniture and architectural lifestyle pieces handcrafted with passionate craftsmanship, premium materials, and understated modern elegance.
                 </p>
 
-                <motion.button whileTap={{scale: 1.2}} className="buy__btn">
-                  <Link to="/shop">SHOP NOW</Link>
-                </motion.button>
+                <Link to="/shop" className="buy__btn">
+                  <span>Explore Collection</span>
+                  <i className="ri-arrow-right-line"></i>
+                </Link>
               </div>
             </Col>
 
             <Col lg="6" md="6">
               <div className="hero__img">
-                <img src={heroImg} alt="home-img" />
+                <img src={heroImg} alt="L'Habilleur Showcase" />
               </div>
             </Col>
           </Row>
@@ -85,7 +83,7 @@ function Home() {
         <Container>
           <Row>
             <Col lg="12" className="text-center">
-              <h2 className="section__tilte">Trending Products</h2>
+              <h2 className="section__title">Trending Collection</h2>
             </Col>
             <ProductsList data={trindingProducts} />
           </Row>
@@ -96,40 +94,43 @@ function Home() {
         <Container>
           <Row>
             <Col lg="12" className="text-center">
-              <h2 className="section__tilte">Best Sales</h2>
+              <h2 className="section__title">Best Sellers</h2>
             </Col>
-            <ProductsList data={mobileProducts} />
             <ProductsList data={bestSalesProducts} />
+            <ProductsList data={mobileProducts} />
           </Row>
         </Container>
       </section>
 
-      <section className="timer__count">
+      <section className="py-2">
         <Container>
-          <Row>
-            <Col lg="6" md="12" className="count__down-col">
-              <div className="clock__top-content">
-                <h4 className="text-white fs-6 mb-2">Limited Offers</h4>
-                <h3 className="text-white fs-5 mb-3">Quality Armchair</h3>
-              </div>
-              <Clock />
+          <div className="timer__count">
+            <Row className="align-items-center">
+              <Col lg="6" md="12" className="count__down-col">
+                <div className="clock__top-content">
+                  <h4>Limited Season Offer</h4>
+                  <h3>Handcrafted Atelier Armchair</h3>
+                </div>
+                <Clock />
 
-              <motion.button whileTap={{scale: 1.2}} className="store__btn">
-                <Link to="/shop">Visit Store</Link>
-              </motion.button>
-            </Col>
-            <Col lg="6" md="12" className="text-end counter__img">
-              <img src={counterImg} alt="img" />
-            </Col>
-          </Row>
+                <Link to="/shop" className="store__btn">
+                  <span>Shop This Offer</span>
+                  <i className="ri-arrow-right-line"></i>
+                </Link>
+              </Col>
+              <Col lg="6" md="12" className="text-end counter__img">
+                <img src={counterImg} alt="Offer product" />
+              </Col>
+            </Row>
+          </div>
         </Container>
       </section>
 
       <section className="new__arrivals">
         <Container>
           <Row>
-            <Col lg="12" className="text-center mb-5">
-              <h2 className="section__tilte">New Arrivals</h2>
+            <Col lg="12" className="text-center">
+              <h2 className="section__title">New Arrivals</h2>
             </Col>
             <ProductsList data={wirelessProducts} />
           </Row>
@@ -139,10 +140,9 @@ function Home() {
       <section className="popular__category">
         <Container>
           <Row>
-            <Col lg="12" className="text-center mb-5">
-              <h2 className="section__tilte">Popular in Category</h2>
+            <Col lg="12" className="text-center">
+              <h2 className="section__title">Popular in Atelier</h2>
             </Col>
-
             <ProductsList data={popularProducts} />
           </Row>
         </Container>

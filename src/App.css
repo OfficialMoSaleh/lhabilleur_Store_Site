@@ -1,20 +1,31 @@
-/* google fonts */
+/* Google Fonts */
 @import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap");
 
-/*  css variables */
+/* Global CSS Variables - Calm Luxury Design Tokens */
 :root {
-  --card-bg-01: #fdefe6;
-  --card-bg-02: #d6e5fb;
-  --card-bg-03: #ceebe9;
-  --card-bg-04: #e2f2b2;
   --primary-color: #0a1d37;
-  --hero-bg: #d6e5fb;
-  --heading-fontSize: 2rem;
-  --small-text-color: #999;
+  --primary-hover: #142f54;
+  --accent-gold: #c59b27;
+  --accent-gold-soft: #fef3c7;
+  --bg-neutral: #f8fafc;
+  --border-subtle: #e2e8f0;
+  --border-light: rgba(10, 29, 55, 0.08);
   --heading-text-color: #0a1d37;
+  --body-text-color: #475569;
+  --small-text-color: #64748b;
+  --radius-card: 14px;
+  --radius-btn: 8px;
+  --shadow-calm: 0 4px 16px rgba(10, 29, 55, 0.05);
+  --shadow-hover: 0 8px 24px rgba(10, 29, 55, 0.08);
+
+  /* Card BGs for Service features */
+  --card-bg-01: #f8fafc;
+  --card-bg-02: #f1f5f9;
+  --card-bg-03: #f0fdf4;
+  --card-bg-04: #fffbeb;
 }
 
-/* reset browser default */
+/* Reset Browser Default */
 * {
   margin: 0;
   padding: 0;
@@ -22,7 +33,11 @@
 }
 
 body {
-  font-family: "Montserrat", sans-serif;
+  font-family: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: #ffffff;
+  color: var(--body-text-color);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 h1,
@@ -30,48 +45,79 @@ h2,
 h3,
 h4,
 h5,
-h6,
-p {
-  padding: 0;
-  margin: 0;
+h6 {
+  color: var(--heading-text-color);
+  font-weight: 700;
+  line-height: 1.25;
 }
 
 p {
-  color: var(--small-text-color);
-  font-size: 1rem;
-}
-
-h1,
-h2 {
-  font-size: var(--heading-fontSize);
+  color: var(--body-text-color);
+  font-size: 0.95rem;
+  line-height: 1.6;
 }
 
 ul {
   list-style: none;
   padding: 0;
+  margin: 0;
 }
 
 a {
   text-decoration: none;
-  color: unset;
+  color: inherit;
+  transition: all 0.2s ease;
 }
 
 img {
-  width: 100%;
+  max-width: 100%;
+  height: auto;
+  display: block;
 }
 
 section {
-  padding: 60px 0px;
+  padding: 50px 0;
 }
 
-.section__tilte {
-  color: var(--primary-color);
+.section__title {
+  color: var(--heading-text-color);
+  font-weight: 700;
+  font-size: 1.85rem;
+  margin-bottom: 28px;
+  position: relative;
+  display: inline-block;
+}
+
+/* Unified Button Style */
+.buy__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--primary-color);
+  color: #ffffff !important;
+  font-size: 0.92rem;
   font-weight: 600;
+  padding: 10px 22px;
+  border-radius: var(--radius-btn);
+  border: none;
+  cursor: pointer;
+  transition: all 0.22s ease;
+  box-shadow: 0 3px 10px rgba(10, 29, 55, 0.12);
+}
+
+.buy__btn:hover {
+  background: var(--primary-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(10, 29, 55, 0.18);
+  color: #ffffff !important;
+}
+
+.buy__btn a {
+  color: #ffffff !important;
+  text-decoration: none;
 }
 
 .main {
-  min-height: 80vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  min-height: calc(100vh - 140px);
 }

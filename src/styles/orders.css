@@ -1,0 +1,333 @@
+/* Orders Page Styling */
+.orders__section {
+  background: #f8fafc;
+  min-height: calc(100vh - 200px);
+  padding: 40px 0 60px 0;
+}
+
+/* Stats Overview */
+.orders__stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 30px;
+}
+
+.orders__stat-card {
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 18px 22px;
+  border: 1px solid rgba(10, 29, 55, 0.07);
+  box-shadow: 0 4px 14px rgba(10, 29, 55, 0.04);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  transition: transform 0.2s ease;
+}
+
+.orders__stat-card:hover {
+  transform: translateY(-2px);
+}
+
+.orders__stat-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+}
+
+.orders__stat-icon.blue {
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.orders__stat-icon.amber {
+  background: #fef3c7;
+  color: #d97706;
+}
+
+.orders__stat-icon.green {
+  background: #f0fdf4;
+  color: #16a34a;
+}
+
+.orders__stat-info h3 {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--heading-text-color);
+  margin: 0;
+  line-height: 1.1;
+}
+
+.orders__stat-info span {
+  font-size: 0.82rem;
+  color: #64748b;
+  font-weight: 500;
+}
+
+/* Filters Bar */
+.orders__filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 24px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+
+.orders__filter-btn {
+  padding: 8px 18px;
+  border-radius: 20px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  border: 1.5px solid #e2e8f0;
+  background: #ffffff;
+  color: #64748b;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.orders__filter-btn:hover {
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+}
+
+.orders__filter-btn.active {
+  background: var(--primary-color);
+  color: #ffffff;
+  border-color: var(--primary-color);
+  box-shadow: 0 4px 12px rgba(10, 29, 55, 0.15);
+}
+
+/* Order Card */
+.order__card {
+  background: #ffffff;
+  border-radius: 16px;
+  border: 1px solid rgba(10, 29, 55, 0.08);
+  box-shadow: 0 4px 18px rgba(10, 29, 55, 0.04);
+  margin-bottom: 20px;
+  overflow: hidden;
+  transition: box-shadow 0.2s ease;
+}
+
+.order__card:hover {
+  box-shadow: 0 8px 24px rgba(10, 29, 55, 0.08);
+}
+
+.order__card-header {
+  background: #fafcff;
+  border-bottom: 1px solid #f1f5f9;
+  padding: 16px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.order__card-meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.order__number {
+  font-family: monospace;
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--primary-color);
+  background: #f1f5f9;
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+
+.order__date {
+  font-size: 0.86rem;
+  color: #64748b;
+}
+
+/* Status Badges */
+.order__status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+
+.order__status-badge.pending {
+  background: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+
+.order__status-badge.processing {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+
+.order__status-badge.shipped {
+  background: #f3e8ff;
+  color: #7e22ce;
+  border: 1px solid #e9d5ff;
+}
+
+.order__status-badge.delivered {
+  background: #f0fdf4;
+  color: #15803d;
+  border: 1px solid #bbf7d0;
+}
+
+/* Order Body */
+.order__card-body {
+  padding: 24px;
+}
+
+.order__items-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.order__item-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.order__item-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.order__item-thumb {
+  width: 60px;
+  height: 60px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  flex-shrink: 0;
+}
+
+.order__item-details {
+  flex-grow: 1;
+}
+
+.order__item-name {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--heading-text-color);
+  margin-bottom: 2px;
+}
+
+.order__item-pricing {
+  font-size: 0.84rem;
+  color: #64748b;
+}
+
+.order__item-subtotal {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--primary-color);
+}
+
+/* Order Footer Summary */
+.order__card-footer {
+  background: #fafcff;
+  border-top: 1px solid #f1f5f9;
+  padding: 16px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.order__shipping-snippet {
+  font-size: 0.85rem;
+  color: #475569;
+}
+
+.order__shipping-snippet i {
+  color: var(--primary-color);
+  margin-right: 4px;
+}
+
+.order__total-amount {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--primary-color);
+}
+
+/* Empty Orders State */
+.orders__empty-state {
+  text-align: center;
+  padding: 70px 20px;
+  background: #ffffff;
+  border-radius: 20px;
+  border: 1px dashed #cbd5e1;
+  max-width: 600px;
+  margin: 20px auto;
+}
+
+.orders__empty-icon {
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 20px auto;
+  border-radius: 50%;
+  background: #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.4rem;
+  color: #94a3b8;
+}
+
+.orders__empty-state h3 {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--heading-text-color);
+  margin-bottom: 8px;
+}
+
+.orders__empty-state p {
+  color: #64748b;
+  font-size: 0.92rem;
+  max-width: 420px;
+  margin: 0 auto 24px auto;
+}
+
+.orders__browse-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--primary-color);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.95rem;
+  padding: 11px 24px;
+  border-radius: 10px;
+  text-decoration: none;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 14px rgba(10, 29, 55, 0.18);
+}
+
+.orders__browse-btn:hover {
+  background: #0f2c52;
+  color: #ffffff;
+  transform: translateY(-2px);
+}

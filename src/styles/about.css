@@ -1,0 +1,264 @@
+/* The Atelier (About) Page Styles - Quiet Luxury */
+.about__hero-section {
+  padding: 80px 0;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.about__hero-subtitle {
+  font-size: 0.8rem;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+  font-weight: 700;
+  display: inline-block;
+  margin-bottom: 12px;
+}
+
+.about__hero-title {
+  font-size: 2.8rem;
+  font-weight: 800;
+  color: var(--primary-color);
+  line-height: 1.2;
+  margin-bottom: 20px;
+}
+
+.about__hero-lead {
+  font-size: 1.1rem;
+  color: var(--body-text-color);
+  line-height: 1.7;
+  max-width: 600px;
+}
+
+.about__hero-img-box {
+  position: relative;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  box-shadow: 0 16px 36px rgba(10, 29, 55, 0.1);
+}
+
+.about__hero-img-box img {
+  width: 100%;
+  height: 440px;
+  object-fit: cover;
+  display: block;
+}
+
+.about__hero-badge {
+  position: absolute;
+  bottom: 24px;
+  left: 24px;
+  background: rgba(10, 29, 55, 0.9);
+  backdrop-filter: blur(8px);
+  color: #ffffff;
+  padding: 14px 22px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.about__hero-badge span {
+  display: block;
+  font-size: 0.75rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+  font-weight: 700;
+}
+
+.about__hero-badge strong {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+/* Core Values / Materials */
+.about__materials-section {
+  padding: 85px 0;
+  background-color: #ffffff;
+}
+
+.about__section-badge {
+  font-size: 0.75rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+  font-weight: 700;
+  margin-bottom: 8px;
+  display: block;
+}
+
+.about__section-title {
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: var(--primary-color);
+  margin-bottom: 16px;
+}
+
+.about__section-desc {
+  max-width: 650px;
+  margin: 0 auto 50px;
+  color: var(--small-text-color);
+}
+
+.about__material-card {
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  padding: 36px 28px;
+  height: 100%;
+  transition: all 0.3s ease;
+  position: relative;
+}
+
+.about__material-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-hover);
+  border-color: rgba(197, 155, 39, 0.4);
+}
+
+.about__material-icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 12px;
+  background: var(--accent-gold-soft);
+  color: var(--accent-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.6rem;
+  margin-bottom: 22px;
+}
+
+.about__material-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--primary-color);
+  margin-bottom: 12px;
+}
+
+.about__material-text {
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: var(--body-text-color);
+  margin-bottom: 16px;
+}
+
+.about__material-origin {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent-gold);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Historical Timeline */
+.about__timeline-section {
+  padding: 85px 0;
+  background-color: var(--bg-neutral);
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.about__timeline-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+  margin-top: 40px;
+}
+
+.about__timeline-card {
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  padding: 30px 24px;
+  position: relative;
+  transition: all 0.3s ease;
+}
+
+.about__timeline-card:hover {
+  border-color: var(--primary-color);
+  box-shadow: var(--shadow-calm);
+}
+
+.about__timeline-year {
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: var(--accent-gold);
+  margin-bottom: 10px;
+  font-family: inherit;
+}
+
+.about__timeline-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--primary-color);
+  margin-bottom: 10px;
+}
+
+.about__timeline-desc {
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--body-text-color);
+  margin: 0;
+}
+
+/* Master Artisans Quote */
+.about__quote-section {
+  padding: 80px 0;
+  background: var(--primary-color);
+  color: #ffffff;
+  text-align: center;
+}
+
+.about__quote-wrapper {
+  max-width: 780px;
+  margin: 0 auto;
+}
+
+.about__quote-icon {
+  font-size: 2.8rem;
+  color: var(--accent-gold);
+  margin-bottom: 18px;
+}
+
+.about__quote-text {
+  font-size: 1.45rem;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.6;
+  color: #f1f5f9;
+  margin-bottom: 24px;
+}
+
+.about__quote-author {
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+}
+
+.about__quote-role {
+  font-size: 0.82rem;
+  color: #94a3b8;
+  margin-top: 4px;
+}
+
+/* Responsive */
+@media (max-width: 991px) {
+  .about__hero-title {
+    font-size: 2.2rem;
+  }
+  .about__timeline-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 576px) {
+  .about__hero-title {
+    font-size: 1.85rem;
+  }
+  .about__timeline-grid {
+    grid-template-columns: 1fr;
+  }
+}

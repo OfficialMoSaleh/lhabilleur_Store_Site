@@ -1,0 +1,110 @@
+/* Showrooms & Contact Styles */
+.contact__hero-section {
+  padding: 80px 0 50px;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: center;
+}
+
+/* Showroom Cards */
+.contact__showroom-card {
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  padding: 32px 26px;
+  height: 100%;
+  transition: all 0.3s ease;
+  position: relative;
+}
+
+.contact__showroom-card:hover {
+  border-color: var(--primary-color);
+  box-shadow: var(--shadow-hover);
+  transform: translateY(-3px);
+}
+
+.contact__city-badge {
+  font-size: 0.72rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+  font-weight: 700;
+  display: block;
+  margin-bottom: 8px;
+}
+
+.contact__city-title {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--primary-color);
+  margin-bottom: 14px;
+}
+
+.contact__info-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+  font-size: 0.9rem;
+  color: var(--body-text-color);
+}
+
+.contact__info-row i {
+  color: var(--accent-gold);
+  font-size: 1.1rem;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+/* Contact Details Cards */
+.contact__card {
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  padding: 36px 30px;
+  box-shadow: var(--shadow-calm);
+}
+
+/* FAQ Accordion */
+.contact__faq-item {
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  margin-bottom: 14px;
+  overflow: hidden;
+  transition: border-color 0.2s ease;
+}
+
+.contact__faq-item.active {
+  border-color: var(--primary-color);
+}
+
+.contact__faq-header {
+  padding: 18px 24px;
+  background: #ffffff;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 700;
+  color: var(--primary-color);
+  font-size: 1rem;
+  user-select: none;
+}
+
+.contact__faq-header i {
+  font-size: 1.3rem;
+  color: var(--accent-gold);
+  transition: transform 0.25s ease;
+}
+
+.contact__faq-item.active .contact__faq-header i {
+  transform: rotate(180deg);
+}
+
+.contact__faq-body {
+  padding: 0 24px 20px;
+  color: var(--body-text-color);
+  font-size: 0.92rem;
+  line-height: 1.65;
+}

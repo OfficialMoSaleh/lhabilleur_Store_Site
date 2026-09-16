@@ -85,6 +85,20 @@ const cartSlice = createSlice({
       saveCartItemsToLocalStorage(state.cartItems);
     },
 
+    setCart: (state, action) => {
+      const items = action.payload || [];
+      state.cartItems = items;
+      state.totalQuantity = items.reduce(
+        (total, item) => total + (Number(item.quantity) || 1),
+        0
+      );
+      state.totalAmount = items.reduce(
+        (total, item) => total + (Number(item.totalPrice) || Number(item.price * item.quantity) || 0),
+        0
+      );
+      saveCartItemsToLocalStorage(state.cartItems);
+    },
+
     clearCart: (state) => {
       state.cartItems = [];
       state.totalAmount = 0;

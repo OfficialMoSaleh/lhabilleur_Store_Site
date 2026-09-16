@@ -1,51 +1,118 @@
+/* Harmonized Home Page Styling ("عالهادي") */
 .hero__section {
-  /* background: var(--hero-bg); */
-  background: #fff;
-}
-
-.hero__content h2 {
-  color: var(--primary-color);
-  font-size: 2.5rem;
-  font-weight: 600;
-  margin: 20px 0px;
-}
-
-.hero__content p {
-  color: var(--primary-color);
-  line-height: 28px;
-}
-
-.hero__content p:nth-child(1) {
-  font-weight: 500;
+  background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+  padding: 50px 0 60px 0;
+  border-bottom: 1px solid rgba(10, 29, 55, 0.05);
 }
 
 .hero__content {
-  padding-top: 45px;
+  padding-top: 30px;
 }
 
-.timer__count {
-  background-color: var(--primary-color);
-  height: 300px;
+.hero__subtitle {
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  color: var(--primary-color);
+  margin-bottom: 10px;
 }
 
-.timer__count img {
-  width: 70% !important;
-  height: 70% !important;
+.hero__content h2 {
+  color: var(--heading-text-color);
+  font-size: 2.6rem;
+  font-weight: 800;
+  line-height: 1.2;
+  margin-bottom: 18px;
+  letter-spacing: -0.5px;
+}
+
+.hero__desc {
+  color: #64748b;
+  font-size: 1.05rem;
+  line-height: 1.7;
+  max-width: 480px;
+  margin-bottom: 24px;
+}
+
+.hero__img {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hero__img img {
+  max-height: 380px;
   object-fit: contain;
+  filter: drop-shadow(0 14px 28px rgba(10, 29, 55, 0.08));
+}
+
+/* Sections */
+.trending__products,
+.best__sales,
+.new__arrivals,
+.popular__category {
+  padding: 50px 0;
+}
+
+/* Countdown Banner Harmonization */
+.timer__count {
+  background: linear-gradient(135deg, #0a1d37 0%, #152e52 100%);
+  border-radius: 20px;
+  padding: 50px 30px;
+  margin: 40px auto;
+  box-shadow: 0 16px 40px rgba(10, 29, 55, 0.12);
+  color: #ffffff;
+}
+
+.clock__top-content h4 {
+  color: #f8af3b !important;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  font-size: 0.85rem;
+  margin-bottom: 8px;
+}
+
+.clock__top-content h3 {
+  font-size: 1.85rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin-bottom: 20px;
 }
 
 .store__btn {
-  margin-top: 20px;
-  background: #fff;
-  padding: 10px 20px;
-  border-radius: 5px;
+  margin-top: 24px;
+  background: #ffffff;
+  padding: 11px 24px;
+  border-radius: 9px;
   color: var(--primary-color);
-  font-weight: 600;
-  transition: all;
+  font-weight: 700;
+  font-size: 0.92rem;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
-.store__btn a:hover {
-  color: red;
+.store__btn:hover {
+  background: #f8fafc;
+  transform: translateY(-2px);
+  color: var(--primary-color);
+}
+
+.store__btn a {
+  color: var(--primary-color);
+  text-decoration: none;
+}
+
+.counter__img img {
+  max-height: 280px;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.25));
 }
 
 @media only screen and (max-width: 992px) {
@@ -53,24 +120,8 @@
     font-size: 2rem;
   }
 
-  .section__title {
-    font-size: 1.7rem;
-  }
-
   .counter__img {
     display: none;
-  }
-
-  .clock__top-content {
-    text-align: center;
-  }
-
-  .clock__top-content h4 {
-    font-size: 0.9rem !important;
-  }
-
-  .clock__top-content h3 {
-    font-size: 1rem !important;
   }
 
   .count__down-col {
@@ -80,25 +131,14 @@
 
 @media only screen and (max-width: 768px) {
   .hero__content h2 {
-    font-size: 1.6rem;
+    font-size: 1.65rem;
   }
 
-  .hero__content p {
-    font-size: 0.9rem;
+  .hero__desc {
+    font-size: 0.92rem;
   }
 
-  .buy__btn a {
-    font-size: 0.9rem;
-  }
-
-  .section__title {
-    font-size: 1.4rem;
-  }
-}
-
-@media only screen and (max-width: 576px) {
-  .hero__content {
-    padding-top: 0;
-    margin-bottom: 40px;
+  .timer__count {
+    padding: 36px 20px;
   }
 }

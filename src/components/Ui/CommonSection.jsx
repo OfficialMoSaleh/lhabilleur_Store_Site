@@ -1,15 +1,23 @@
 import React from 'react';
-import { Container } from 'react-bootstrap'; 
+import { Container } from 'react-bootstrap';
+import { Link } from 'react-router-dom';
 import '../../styles/common-section.css';
 
-const CommonSection = ({title}) => {
+const CommonSection = ({ title }) => {
   return (
-    <section className='common__section'>
-      <Container className='text-center'>
-        <h1>{title}</h1>
+    <div className="common__section">
+      <Container>
+        <div className="common__content text-center">
+          <div className="common__breadcrumb">
+            <Link to="/">Home</Link>
+            <span className="separator">/</span>
+            <span className="current">{title}</span>
+          </div>
+          <h1 className="common__title">{title}</h1>
+        </div>
       </Container>
-    </section>
-  )
-}
+    </div>
+  );
+};
 
 export default CommonSection;

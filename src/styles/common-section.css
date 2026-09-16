@@ -1,23 +1,63 @@
-.common__section{
-  background: linear-gradient(rgba(0, 0, 0, 0.562), rgba(0, 0, 0, 0.562)),
-  url('../assets/images/banner-1.jpg') no-repeat center center;
-  background-size: cover;
-  height: 300px;
+/* Harmonized Common Sub-Banner ("عالهادي") */
+.common__section {
+  background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+  border-bottom: 1px solid rgba(10, 29, 55, 0.07);
+  padding: 38px 0;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.common__section h1{
-  color: #fff;
+.common__content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
 }
 
-@media only screen and (max-width: 768px){
-  .common__section{
-    padding: 70px 0;
+.common__breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.common__breadcrumb a {
+  color: #64748b;
+  transition: color 0.2s ease;
+}
+
+.common__breadcrumb a:hover {
+  color: var(--primary-color);
+}
+
+.common__breadcrumb .separator {
+  color: #cbd5e1;
+}
+
+.common__breadcrumb .current {
+  color: var(--primary-color);
+  font-weight: 600;
+}
+
+.common__title {
+  color: var(--primary-color);
+  font-size: 1.85rem;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+  margin: 0;
+}
+
+@media only screen and (max-width: 768px) {
+  .common__section {
+    padding: 28px 0;
   }
 
-  .common__section h1{
-    font-size: 1.4rem;
+  .common__title {
+    font-size: 1.45rem;
   }
 }

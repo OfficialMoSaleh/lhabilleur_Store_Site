@@ -1,36 +1,75 @@
-.footer{
-  padding-top: 20px;
-  padding-bottom: 10px;
-  background: var(--primary-color);
+/* Harmonized Footer Styling ("عالهادي") */
+.footer {
+  background: #071529;
+  color: #ffffff;
+  padding: 50px 0 25px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.footer__text{
-  line-height: 30px;
-  color: #fff;
+.footer__text {
+  color: #94a3b8;
+  font-size: 0.88rem;
+  line-height: 1.65;
+  margin-bottom: 14px;
+  max-width: 320px;
 }
 
-.list-group-item {
+.footer__trust-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: #f8af3b;
+  background: rgba(248, 175, 59, 0.08);
+  border: 1px solid rgba(248, 175, 59, 0.2);
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+
+.quick__links-title {
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  margin-bottom: 16px;
+}
+
+.footer .list-group-item {
   background-color: transparent !important;
-  color: rgb(255, 255, 255, 0.735);
+  color: #94a3b8;
+  padding: 6px 0;
+  font-size: 0.88rem;
+  transition: all 0.2s ease;
 }
 
-.quick__links-title{
-  margin-bottom: 10px;
-  color: #fff;
+.footer .list-group-item a {
+  color: #94a3b8;
+  transition: all 0.2s ease;
+}
+
+.footer .list-group-item a:hover {
+  color: #ffffff;
+  padding-left: 4px;
+}
+
+.footer__contact span i {
+  color: #f8af3b;
   font-size: 1.1rem;
 }
 
-.footer__contact span{
-  font-size: 1.3rem;
+.footer__contact p {
+  color: #94a3b8;
+  font-size: 0.86rem;
 }
 
-.footer__contact p{
-  font-size: 0.9rem;
-}
-
-.footer__copyright{
-  color: #fff;
-  font-size: 0.9rem;
-  margin-top: 10px;
+.footer__bottom {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  margin-top: 35px;
+  padding-top: 20px;
   text-align: center;
+}
+
+.footer__copyright {
+  color: #64748b;
+  font-size: 0.82rem;
 }
