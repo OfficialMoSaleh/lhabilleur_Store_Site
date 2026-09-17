@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { Container, Row, Col } from "react-bootstrap";
 import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
 import products from "../assets/data/products";
@@ -11,6 +11,7 @@ import { cartActions } from "../redux/slices/cartSlice";
 import { wishlistActions } from "../redux/slices/wishlistSlice";
 import { toast } from "react-toastify";
 import useAuth from "../custom-hooks/useAuth";
+import { fetchProductReviews, addProductReview } from "../services/reviewService";
 
 const specDetails = {
   sofa: {
@@ -49,10 +50,12 @@ function ProductDetails() {
   const [tab, setTab] = useState("desc");
   const [quantity, setQuantity] = useState(1);
   const [selectedImg, setSelectedImg] = useState(null);
-  const [rating, setRating] = useState(null);
+  
+  // Authenticated review states
+  const [userRating, setUserRating] = useState(5);
+  const [reviewText, setReviewText] = useState("");
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
 
-  const reviewUser = useRef("");
-  const reviewMsg = useRef("");
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
@@ -60,6 +63,8 @@ function ProductDetails() {
 
   const { id } = useParams();
   const product = products.find((item) => item.id === id);
+
+  const [reviewsList, setReviewsList] = useState(product ? product.reviews || [] : []);
 
   const wishlistItems = useSelector((state) => state.wishlist.wishlistItems);
   const isWishlisted = product ? wishlistItems.some((w) => w.id === product.id) : false;
@@ -69,6 +74,23 @@ function ProductDetails() {
     if (product) {
       setSelectedImg(product.imgUrl);
       setQuantity(1);
+      setReviewText("");
+      setUserRating(5);
+
+      // Fetch live verified reviews from Firestore
+      const loadReviews = async () => {
+        try {
+          const remoteReviews = await fetchProductReviews(product.id);
+          if (remoteReviews && remoteReviews.length > 0) {
+            setReviewsList([...remoteReviews, ...(product.reviews || [])]);
+          } else {
+            setReviewsList(product.reviews || []);
+          }
+        } catch (err) {
+          setReviewsList(product.reviews || []);
+        }
+      };
+      loadReviews();
     }
   }, [product]);
 
@@ -93,12 +115,17 @@ function ProductDetails() {
     imgUrl,
     productName,
     price,
-    avgRating = 4.8,
-    reviews = [],
     description,
     shortDesc,
     category,
   } = product;
+
+  // Live calculated average rating and review count
+  const totalRatingsSum = reviewsList.reduce((acc, curr) => acc + Number(curr.rating || 5), 0);
+  const calculatedAvgRating = reviewsList.length > 0
+    ? (totalRatingsSum / reviewsList.length).toFixed(1)
+    : Number(product.avgRating || 4.8).toFixed(1);
+  const totalReviewsCount = reviewsList.length;
 
   const specs = specDetails[category] || {
     dimensions: 'Standard Luxury Dimensions',
@@ -159,17 +186,46 @@ function ProductDetails() {
     }
   };
 
-  const submitHandler = (e) => {
+  const submitHandler = async (e) => {
     e.preventDefault();
-    if (!rating) {
-      toast.error("Please choose a rating star");
+
+    if (!currentUser) {
+      toast.info("Please sign in to submit a client appraisal");
+      navigate('/login', { state: { from: location.pathname } });
       return;
     }
 
-    toast.success("Thank you! Review submitted for curation.");
-    if (reviewUser.current) reviewUser.current.value = "";
-    if (reviewMsg.current) reviewMsg.current.value = "";
-    setRating(null);
+    if (!userRating || userRating < 1 || userRating > 5) {
+      toast.error("Please choose a rating star (1 to 5)");
+      return;
+    }
+
+    if (!reviewText.trim()) {
+      toast.error("Please enter your appraisal commentary");
+      return;
+    }
+
+    setIsSubmittingReview(true);
+    try {
+      const savedReview = await addProductReview({
+        productId: product.id,
+        userId: currentUser.uid,
+        userName: currentUser.displayName,
+        userEmail: currentUser.email,
+        userPhoto: currentUser.photoURL,
+        rating: userRating,
+        text: reviewText.trim(),
+      });
+
+      setReviewsList((prev) => [savedReview, ...prev]);
+      setReviewText("");
+      setUserRating(5);
+      toast.success("Thank you! Your verified appraisal has been recorded.");
+    } catch (err) {
+      toast.error("Failed to post appraisal. Please try again.");
+    } finally {
+      setIsSubmittingReview(false);
+    }
   };
 
   return (
@@ -236,12 +292,12 @@ function ProductDetails() {
                       <i className="ri-star-s-fill"></i>
                       <i className="ri-star-half-s-fill"></i>
                     </div>
-                    <span className="product__rating-label">{avgRating}</span>
+                    <span className="product__rating-label">{calculatedAvgRating}</span>
                     <span
                       className="product__rating-link"
                       onClick={() => setTab("rev")}
                     >
-                      ({reviews.length || 18} reviews)
+                      ({totalReviewsCount} reviews)
                     </span>
                   </div>
                 </div>
@@ -397,7 +453,7 @@ function ProductDetails() {
                   className={`tab__item ${tab === "rev" ? "active__tab" : ""}`}
                   onClick={() => setTab("rev")}
                 >
-                  Customer Reviews ({reviews.length || 18})
+                  Customer Reviews ({totalReviewsCount})
                 </button>
               </div>
 
@@ -411,7 +467,7 @@ function ProductDetails() {
                     {/* Reviews Breakdown & List */}
                     <Col lg="7" md="12">
                       <div className="reviews__score-card mb-4">
-                        <h2>{avgRating}</h2>
+                        <h2>{calculatedAvgRating}</h2>
                         <div className="product__rating-stars justify-content-center mb-2">
                           <i className="ri-star-s-fill"></i>
                           <i className="ri-star-s-fill"></i>
@@ -447,9 +503,9 @@ function ProductDetails() {
                       </div>
 
                       <div className="reviews__list">
-                        {reviews.length > 0 ? (
-                          reviews.map((item, index) => (
-                            <div key={index} className="review__item">
+                        {reviewsList.length > 0 ? (
+                          reviewsList.map((item, index) => (
+                            <div key={item.id || index} className="review__item">
                               <div className="review__item-header">
                                 <span className="review__author">
                                   {item.userName || "Verified Buyer"}
@@ -487,50 +543,93 @@ function ProductDetails() {
                       </div>
                     </Col>
 
-                    {/* Review Form */}
+                    {/* Review Form - Exclusive to Authenticated Members */}
                     <Col lg="5" md="12">
-                      <div className="review__form-card">
-                        <h4>Share Your Appraisal</h4>
-                        <form onSubmit={submitHandler}>
-                          <input
-                            type="text"
-                            placeholder="Your Name / Signature"
-                            className="review__input"
-                            ref={reviewUser}
-                            required
-                          />
-
+                      {!currentUser ? (
+                        <div className="review__form-card text-center py-4">
                           <div className="mb-3">
-                            <label className="text-muted small fw-semibold d-block mb-1">
-                              Your Rating
-                            </label>
-                            <div className="review__star-select">
-                              {[1, 2, 3, 4, 5].map((num) => (
-                                <span
-                                  key={num}
-                                  onClick={() => setRating(num)}
-                                  className={rating >= num ? "selected" : ""}
-                                  title={`${num} stars`}
-                                >
-                                  <i className="ri-star-s-fill"></i>
-                                </span>
-                              ))}
+                            <i
+                              className="ri-shield-user-line"
+                              style={{ fontSize: "2.8rem", color: "#f8af3b" }}
+                            ></i>
+                          </div>
+                          <h4 className="fw-bold mb-2">Member Appraisal Only</h4>
+                          <p className="text-muted small mb-4" style={{ maxWidth: "300px", margin: "0 auto" }}>
+                            To preserve authentic appraisals from verified atelier clients, reviews are exclusively available to registered members.
+                          </p>
+                          <button
+                            type="button"
+                            className="buy__btn w-100"
+                            onClick={() =>
+                              navigate("/login", { state: { from: location.pathname } })
+                            }
+                          >
+                            Sign In to Leave an Appraisal &rarr;
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="review__form-card">
+                          <div className="d-flex align-items-center justify-content-between mb-3 pb-3 border-bottom">
+                            <div>
+                              <h4 className="m-0">Share Your Appraisal</h4>
+                              <span className="text-muted small">Verified Client Feedback</span>
                             </div>
+                            <span className="badge bg-light text-dark border px-2 py-1 small">
+                              <i className="ri-shield-check-fill text-warning me-1"></i>
+                              {currentUser.displayName || currentUser.email?.split("@")[0]}
+                            </span>
                           </div>
 
-                          <textarea
-                            rows={4}
-                            placeholder="Describe the aesthetic, quality, and comfort..."
-                            className="review__textarea"
-                            ref={reviewMsg}
-                            required
-                          />
+                          <form onSubmit={submitHandler}>
+                            <div className="mb-3">
+                              <label className="text-muted small fw-semibold d-block mb-1">
+                                Your Rating
+                              </label>
+                              <div className="review__star-select">
+                                {[1, 2, 3, 4, 5].map((num) => (
+                                  <span
+                                    key={num}
+                                    onClick={() => setUserRating(num)}
+                                    className={userRating >= num ? "selected" : ""}
+                                    title={`${num} stars`}
+                                  >
+                                    <i className="ri-star-s-fill"></i>
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
 
-                          <button type="submit" className="buy__btn w-100">
-                            Submit Appraisal
-                          </button>
-                        </form>
-                      </div>
+                            <div className="mb-3">
+                              <label className="text-muted small fw-semibold d-block mb-1">
+                                Your Experience & Craftsmanship Feedback
+                              </label>
+                              <textarea
+                                rows={4}
+                                placeholder="Describe the aesthetic, quality, ergonomics, and living comfort..."
+                                className="review__textarea"
+                                value={reviewText}
+                                onChange={(e) => setReviewText(e.target.value)}
+                                required
+                              />
+                            </div>
+
+                            <button
+                              type="submit"
+                              className="buy__btn w-100"
+                              disabled={isSubmittingReview}
+                            >
+                              {isSubmittingReview ? (
+                                <>
+                                  <i className="ri-loader-4-line ri-spin me-2"></i>
+                                  Recording Appraisal...
+                                </>
+                              ) : (
+                                "Submit Verified Appraisal"
+                              )}
+                            </button>
+                          </form>
+                        </div>
+                      )}
                     </Col>
                   </Row>
                 </div>

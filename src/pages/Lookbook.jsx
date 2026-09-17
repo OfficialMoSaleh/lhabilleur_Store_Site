@@ -6,51 +6,52 @@ import { Link } from 'react-router-dom';
 import '../styles/lookbook.css';
 import products from '../assets/data/products';
 
+// High-resolution architectural photography
+import tableCoffeeImg from '../assets/images/table-coffee-01.jpg';
+import tableDiningImg from '../assets/images/table-dining-01.jpg';
+import lightingFloorImg from '../assets/images/lighting-floor-01.jpg';
 import bedroomImg from '../assets/images/bedroom.jpg';
-import homeImg from '../assets/images/home.jpg';
-import tableImg from '../assets/images/table.jpg';
-import bannerImg from '../assets/images/banner-1.jpg';
 
 const scenes = [
   {
-    id: 'haussmann',
+    id: 'haussmann-salon',
     category: 'living',
-    tag: 'Parisian Heritage',
+    tag: 'Parisian Grand Living',
     title: 'The Haussmann Grand Salon',
-    subtitle: 'High ceilings, classic French mouldings, and tactile bouclé upholstery in harmonious dialogue.',
-    heroImg: bedroomImg,
-    swatches: ['#E6DFD5', '#B8A99A', '#2C2B29', '#C59B27'],
-    pieceIds: ['01', '07', '04'],
+    subtitle: 'Architectural proportions, natural morning light, and tactile bouclé seating in quiet dialogue with honed Carrara marble.',
+    heroImg: tableCoffeeImg,
+    swatches: ['#E6DFD5', '#C59B27', '#2C2B29', '#8C8275'],
+    pieceIds: ['01', '07', '11'], // Westview Sofa, Sakarias Armchair, Aura Marble Coffee Table
   },
   {
-    id: 'architectural-loft',
+    id: 'nordic-dining',
+    category: 'dining',
+    tag: 'Nordic Gathering Space',
+    title: 'The Nordic Dining Pavilion',
+    subtitle: 'Solid sustainable white oak, floating frosted glass spheres, and tactile earth-toned stoneware for enduring family rituals.',
+    heroImg: tableDiningImg,
+    swatches: ['#E2D4C0', '#92400E', '#44403C', '#F59E0B'],
+    pieceIds: ['12', '17', '18'], // København Dining Table, Solstice Chandelier, Kanso Ceramic Vases
+  },
+  {
+    id: 'brutalist-loft',
     category: 'living',
     tag: 'Contemporary Minimalist',
-    title: 'The Brutalist Atelier Loft',
-    subtitle: 'Monolithic planes of raw concrete softened by rich velvet, smoked oak, and sculpted bronze accents.',
-    heroImg: homeImg,
-    swatches: ['#D6D3D1', '#78716C', '#1E293B', '#C59B27'],
-    pieceIds: ['02', '08', '05'],
+    title: 'The Brutalist Atelier Lounge',
+    subtitle: 'Monolithic planes of limewash plaster softened by arched brass illumination, deep memory foam lounging, and chiseled travertine.',
+    heroImg: lightingFloorImg,
+    swatches: ['#D6D3D1', '#78716C', '#1E293B', '#D97706'],
+    pieceIds: ['02', '15', '13'], // Bigelow Couch, Vesper Floor Lamp, Søren Console Table
   },
   {
-    id: 'horology-study',
-    category: 'study',
-    tag: 'Executive Sanctuary',
-    title: 'The Horological Study & Library',
-    subtitle: 'Deep oiled walnut joinery paired with hand-stitched leather and precision timekeeping instruments.',
-    heroImg: tableImg,
-    swatches: ['#451A03', '#78350F', '#172554', '#D97706'],
-    pieceIds: ['09', '19', '20'],
-  },
-  {
-    id: 'mediterranean-villa',
+    id: 'coastal-sanctuary',
     category: 'suites',
-    tag: 'Warm Mediterranean',
-    title: 'The Sunlit Coastal Residence',
-    subtitle: 'Organic linens, raw travertine tables, and flowing breezes for an unhurried, grounded ambiance.',
-    heroImg: bannerImg,
-    swatches: ['#FEF3C7', '#FDE68A', '#92400E', '#065F46'],
-    pieceIds: ['03', '06', '23'],
+    tag: 'Warm Coastal Sanctuary',
+    title: 'The Sunlit Coastal Suite',
+    subtitle: 'Organic washed linens, cloud-soft bouclé, organic brass mirrors, and tactile ceramic lighting for an unhurried, peaceful retreat.',
+    heroImg: bedroomImg,
+    swatches: ['#FAF5EF', '#E7D7C1', '#B7997A', '#3E342B'],
+    pieceIds: ['04', '16', '19'], // Fluffy Sheep Daybed, Lumina Ceramic Table Lamp, Arcadia Brass Mirror
   },
 ];
 
@@ -73,7 +74,7 @@ const Lookbook = () => {
             Inspiring Architectural Living
           </h2>
           <p className="text-muted mx-auto mb-4" style={{ maxWidth: '650px' }}>
-            Step inside our signature curated interiors. Each space is an exploration of quiet proportions, noble materials, and curated harmony.
+            Step inside our signature curated interiors. Each space is an exploration of quiet proportions, noble materials, and harmonious living.
           </p>
 
           {/* Category Filter Tabs */}
@@ -83,21 +84,21 @@ const Lookbook = () => {
               className={`lookbook__tab-btn ${filter === 'all' ? 'active' : ''}`}
               onClick={() => setFilter('all')}
             >
-              All Living Curations
+              All Curated Spaces
             </button>
             <button
               type="button"
               className={`lookbook__tab-btn ${filter === 'living' ? 'active' : ''}`}
               onClick={() => setFilter('living')}
             >
-              Living & Lounges
+              Salons & Living Lounges
             </button>
             <button
               type="button"
-              className={`lookbook__tab-btn ${filter === 'study' ? 'active' : ''}`}
-              onClick={() => setFilter('study')}
+              className={`lookbook__tab-btn ${filter === 'dining' ? 'active' : ''}`}
+              onClick={() => setFilter('dining')}
             >
-              Executive Study
+              Dining Pavilions
             </button>
             <button
               type="button"
