@@ -1,12 +1,254 @@
-import React from "react";
+import React, { useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import "../../styles/invoice.css";
 
 const InvoiceModal = ({ order, isOpen, onClose }) => {
+  const invoiceRef = useRef(null);
+
   if (!isOpen || !order) return null;
 
   const handlePrint = () => {
-    window.print();
+    if (!invoiceRef.current) {
+      window.print();
+      return;
+    }
+
+    const printContent = invoiceRef.current.innerHTML;
+
+    // Create an isolated hidden iframe for clean, full-content printing
+    const iframe = document.createElement("iframe");
+    iframe.setAttribute("title", "Print Atelier Invoice");
+    iframe.style.position = "fixed";
+    iframe.style.right = "0";
+    iframe.style.bottom = "0";
+    iframe.style.width = "0";
+    iframe.style.height = "0";
+    iframe.style.border = "0";
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow.document;
+    doc.open();
+    doc.write(`
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+        <meta charset="utf-8" />
+        <title>L'HABILLEUR Atelier Invoice #${order.orderNumber || "Invoice"}</title>
+        <style>
+          * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+          }
+          body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            color: #1e293b;
+            background: #ffffff;
+            padding: 24px 30px;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+          @page {
+            size: A4;
+            margin: 12mm 15mm;
+          }
+          .invoice__header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #0a1d37;
+            margin-bottom: 24px;
+          }
+          .invoice__brand h2 {
+            font-size: 1.6rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            color: #0a1d37;
+            margin: 0;
+          }
+          .invoice__brand span {
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 3px;
+            color: #c98518;
+            display: block;
+            margin: 2px 0 6px 0;
+          }
+          .invoice__brand p {
+            font-size: 0.8rem;
+            color: #64748b;
+            line-height: 1.45;
+          }
+          .invoice__meta {
+            text-align: right;
+          }
+          .invoice__meta-title {
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: #0a1d37;
+            margin: 0 0 4px 0;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+          }
+          .invoice__meta-item {
+            font-size: 0.85rem;
+            color: #475569;
+            margin-bottom: 3px;
+          }
+          .invoice__meta-item strong {
+            color: #0a1d37;
+          }
+          .text-success {
+            color: #16a34a !important;
+          }
+          .text-uppercase {
+            text-transform: uppercase;
+          }
+          .text-muted {
+            color: #64748b !important;
+          }
+          .text-center {
+            text-align: center;
+          }
+          .text-end {
+            text-align: right;
+          }
+          .fw-bold {
+            font-weight: 700;
+          }
+          .small {
+            font-size: 0.78rem;
+          }
+          .invoice__info-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            gap: 24px;
+          }
+          .invoice__info-col {
+            flex: 1;
+          }
+          .invoice__info-col h6 {
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #64748b;
+            margin-bottom: 8px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 4px;
+          }
+          .invoice__info-col p {
+            font-size: 0.86rem;
+            color: #1e293b;
+            margin: 0 0 3px 0;
+            line-height: 1.4;
+          }
+          .invoice__table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 24px;
+          }
+          .invoice__table th {
+            background: #f8fafc;
+            color: #0a1d37;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            padding: 10px 14px;
+            border-bottom: 1.5px solid #cbd5e1;
+            text-align: left;
+          }
+          .invoice__table td {
+            padding: 12px 14px;
+            font-size: 0.86rem;
+            border-bottom: 1px solid #f1f5f9;
+            color: #334155;
+            vertical-align: middle;
+          }
+          .invoice__item-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+          }
+          .invoice__item-thumb {
+            width: 44px;
+            height: 44px;
+            object-fit: contain;
+            background: #f8fafc;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+          }
+          .invoice__summary-row {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 24px;
+          }
+          .invoice__summary-card {
+            width: 280px;
+          }
+          .invoice__calc-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            font-size: 0.88rem;
+            color: #475569;
+          }
+          .invoice__calc-row.total {
+            border-top: 2px solid #0a1d37;
+            margin-top: 6px;
+            padding-top: 8px;
+            font-size: 1.12rem;
+            font-weight: 800;
+            color: #0a1d37;
+          }
+          .invoice__footer {
+            border-top: 1px solid #e2e8f0;
+            padding-top: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+          }
+          .invoice__warranty {
+            font-size: 0.76rem;
+            color: #64748b;
+            max-width: 460px;
+            line-height: 1.45;
+          }
+          .invoice__stamp {
+            border: 1.5px dashed #c98518;
+            color: #c98518;
+            padding: 6px 14px;
+            border-radius: 8px;
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            text-align: center;
+          }
+        </style>
+      </head>
+      <body>
+        <div class="invoice__sheet">
+          ${printContent}
+        </div>
+      </body>
+      </html>
+    `);
+    doc.close();
+
+    setTimeout(() => {
+      iframe.contentWindow.focus();
+      iframe.contentWindow.print();
+      setTimeout(() => {
+        if (document.body.contains(iframe)) {
+          document.body.removeChild(iframe);
+        }
+      }, 2000);
+    }, 250);
   };
 
   const formatDate = (dateString) => {
@@ -62,7 +304,7 @@ const InvoiceModal = ({ order, isOpen, onClose }) => {
           </div>
 
           {/* Printable Official Sheet */}
-          <div className="invoice__sheet">
+          <div className="invoice__sheet" ref={invoiceRef}>
             {/* Header / Brand & Invoice Meta */}
             <div className="invoice__header">
               <div className="invoice__brand">
