@@ -1,71 +1,73 @@
+// Living & Sofas
 import productImg01 from "../images/double-sofa-01.png";
 import productImg02 from "../images/double-sofa-02.png";
 import productImg03 from "../images/double-sofa-03.png";
-
 import productImg04 from "../images/single-sofa-01.jpg";
 import productImg05 from "../images/single-sofa-02.jpg";
 import productImg06 from "../images/single-sofa-03.jpg";
 import productImg007 from "../images/single-sofa-04.png";
 
+// Armchairs
 import productImg07 from "../images/arm-chair-01.jpg";
 import productImg08 from "../images/arm-chair-02.jpg";
 import productImg09 from "../images/arm-chair-03.jpg";
 import productImg10 from "../images/arm-chair-01.jpg";
 
-import productImg13 from "../images/phone-01.jpg";
-import productImg14 from "../images/phone-02.jpg";
-import productImg15 from "../images/phone-03.png";
-import productImg16 from "../images/phone-04.jpg";
-import productImg17 from "../images/phone-05.jpg";
-import productImg18 from "../images/phone-06.jpg";
+// Dining, Coffee & Consoles (Tables)
+import tableImg01 from "../images/table-coffee-01.jpg";
+import tableImg02 from "../images/table-dining-01.jpg";
+import tableImg03 from "../images/table-console-01.jpg";
+import tableImg04 from "../images/table.jpg";
 
-import productImg19 from "../images/watch-01.jpg";
-import productImg20 from "../images/watch-02.jpg";
-import productImg21 from "../images/watch-03.jpg";
-import productImg26 from "../images/watch-5.jpg";
+// Designer Architectural Lighting
+import lightingImg01 from "../images/lighting-floor-01.jpg";
+import lightingImg02 from "../images/lighting-table-01.jpg";
+import lightingImg03 from "../images/lighting-pendant-01.jpg";
 
-import productImg23 from "../images/wireless-01.png";
-
-import productImg25 from "../images/wireless-03.png";
+// Home Accents, Mirrors & Decor
+import decorImg01 from "../images/decor-vases-01.jpg";
+import decorImg02 from "../images/decor-mirror-01.jpg";
+import decorImg03 from "../images/decor-cushions-01.jpg";
 
 const products = [
+  // ==================== SOFAS ====================
   {
     id: "01",
-    productName: "Stone and Beam Westview ",
+    productName: "Stone and Beam Westview Sofa",
     imgUrl: productImg01,
     category: "sofa",
-    price: 193,
+    price: 395,
     shortDesc:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Consequuntur iure quas illo voluptates labore tempore!",
+      "Handcrafted three-seater sofa wrapped in durable woven linen with kiln-dried solid hardwood frame.",
     description:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Optio nostrum accusantium iste, voluptas cumque provident! Consequatur officiis animi rem tempore voluptate cumque hic similique aperiam ut consectetur distinctio repudiandae quia quam quos, quas illo, iusto, necessitatibus odio veniam exercitationem quis voluptatibus debitis laboriosam! Esse debitis obcaecati blanditiis at impedit quibusdam!",
+      "Designed for enduring comfort and quiet luxury, the Westview sofa pairs clean architectural lines with down-blend cushions. The kiln-dried European hardwood structure prevents warping, while the stain-resistant textural upholstery ensures family-friendly resilience.",
     reviews: [
       {
-        rating: 4.7,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
+        rating: 4.8,
+        text: "The fabric quality and cushioning are extraordinary. Elevates our entire living room.",
+      },
+      {
+        rating: 5.0,
+        text: "Solid build, incredibly comfortable, and white-glove delivery was flawless.",
       },
     ],
-    avgRating: 4.5,
+    avgRating: 4.9,
   },
 
   {
     id: "02",
-    productName: "Rivet Bigelow Modern ",
+    productName: "Rivet Bigelow Modern Lounge Couch",
     imgUrl: productImg02,
     category: "sofa",
-    price: 253,
+    price: 480,
     shortDesc:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Consequuntur iure quas illo voluptates labore tempore!",
+      "Architectural low-profile couch with deep seating and brushed antique bronze cylindrical feet.",
     description:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Optio nostrum accusantium iste, voluptas cumque provident! Consequatur officiis animi rem tempore voluptate cumque hic similique aperiam ut consectetur distinctio repudiandae quia quam quos, quas illo, iusto, necessitatibus odio veniam exercitationem quis voluptatibus debitis laboriosam! Esse debitis obcaecati blanditiis at impedit quibusdam!",
+      "Inspired by Scandinavian mid-century proportions, the Bigelow couch offers extra-deep seating for effortless lounging. High-resilience memory foam core wrapped in feather fill guarantees shape retention year after year.",
     reviews: [
       {
-        rating: 4.8,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
-      },
-      {
-        rating: 4.8,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
+        rating: 4.7,
+        text: "Incredibly deep and cozy, looks like an atelier custom commission.",
       },
     ],
     avgRating: 4.7,
@@ -73,180 +75,133 @@ const products = [
 
   {
     id: "03",
-    productName: "Amazon Brand Modern Sofa",
+    productName: "Amazon Brand Curved Sectional",
     imgUrl: productImg03,
     category: "sofa",
-    price: 173,
+    price: 540,
     shortDesc:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Consequuntur iure quas illo voluptates labore tempore!",
+      "Sculptural curved three-piece sectional in warm oat performance textured bouclé.",
     description:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Optio nostrum accusantium iste, voluptas cumque provident! Consequatur officiis animi rem tempore voluptate cumque hic similique aperiam ut consectetur distinctio repudiandae quia quam quos, quas illo, iusto, necessitatibus odio veniam exercitationem quis voluptatibus debitis laboriosam! Esse debitis obcaecati blanditiis at impedit quibusdam!",
+      "Organic silhouettes meet timeless elegance. The flowing contours create an inviting conversation circle in spacious living rooms, built over a reinforced FSC-certified pine foundation.",
     reviews: [
-      {
-        rating: 4.6,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
-      },
       {
         rating: 4.9,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
+        text: "The curve gives our room an ultra-modern designer aesthetic.",
       },
     ],
-    avgRating: 4.7,
+    avgRating: 4.8,
   },
-  {
-    id: "26",
-    productName: "New Rivet Bigelow Modern ",
-    imgUrl: productImg02,
-    category: "sofa",
-    price: 253,
-    shortDesc:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Consequuntur iure quas illo voluptates labore tempore!",
-    description:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Optio nostrum accusantium iste, voluptas cumque provident! Consequatur officiis animi rem tempore voluptate cumque hic similique aperiam ut consectetur distinctio repudiandae quia quam quos, quas illo, iusto, necessitatibus odio veniam exercitationem quis voluptatibus debitis laboriosam! Esse debitis obcaecati blanditiis at impedit quibusdam!",
-    reviews: [
-      {
-        rating: 4.8,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
-      },
-      {
-        rating: 4.8,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
-      },
-    ],
-    avgRating: 4.7,
-  },
+
   {
     id: "04",
-    productName: "Fllufy Sheep Sofa",
+    productName: "Fluffy Sheep Bouclé Daybed",
     imgUrl: productImg04,
     category: "sofa",
-    price: 163,
+    price: 320,
     shortDesc:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Consequuntur iure quas illo voluptates labore tempore!",
+      "Cloud-soft bouclé single sofa daybed featuring high-density dual cushioning and natural ash legs.",
     description:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Optio nostrum accusantium iste, voluptas cumque provident! Consequatur officiis animi rem tempore voluptate cumque hic similique aperiam ut consectetur distinctio repudiandae quia quam quos, quas illo, iusto, necessitatibus odio veniam exercitationem quis voluptatibus debitis laboriosam! Esse debitis obcaecati blanditiis at impedit quibusdam!",
+      "A tactile haven tailored with plush ivory bouclé. Ideal for sunlit reading nooks, master bedrooms, or executive reception areas seeking relaxed refinement.",
     reviews: [
       {
-        rating: 4.6,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
-      },
-      {
-        rating: 4.9,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
+        rating: 4.8,
+        text: "Softest texture ever. Perfect reading corner piece.",
       },
     ],
-    avgRating: 4.7,
+    avgRating: 4.8,
   },
 
   {
     id: "05",
-    productName: "Faux Velvet Sofa",
+    productName: "Faux Velvet Chaise Lounge",
     imgUrl: productImg05,
     category: "sofa",
-    price: 163,
+    price: 375,
     shortDesc:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Consequuntur iure quas illo voluptates labore tempore!",
+      "Tailored velvet chaise with ergonomic reclining slope and hand-stitched French piping.",
     description:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Optio nostrum accusantium iste, voluptas cumque provident! Consequatur officiis animi rem tempore voluptate cumque hic similique aperiam ut consectetur distinctio repudiandae quia quam quos, quas illo, iusto, necessitatibus odio veniam exercitationem quis voluptatibus debitis laboriosam! Esse debitis obcaecati blanditiis at impedit quibusdam!",
+      "Rich jewel-toned velvet with a matte vintage luster. Designed for afternoons with a book, equipped with sinuous wire suspension and solid walnut base runners.",
     reviews: [
       {
         rating: 4.6,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
-      },
-      {
-        rating: 4.9,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
+        text: "Luxurious velvet feel that doesn't crease or attract dust easily.",
       },
     ],
-    avgRating: 4.7,
+    avgRating: 4.6,
   },
 
   {
     id: "06",
-    productName: "Fllufy Sheep Sofa",
+    productName: "Nordic Minimalist Linen Sofa",
     imgUrl: productImg06,
     category: "sofa",
-    price: 163,
+    price: 410,
     shortDesc:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Consequuntur iure quas illo voluptates labore tempore!",
+      "Straight-line Scandinavian silhouette with removable, washable natural Belgian linen slipcovers.",
     description:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Optio nostrum accusantium iste, voluptas cumque provident! Consequatur officiis animi rem tempore voluptate cumque hic similique aperiam ut consectetur distinctio repudiandae quia quam quos, quas illo, iusto, necessitatibus odio veniam exercitationem quis voluptatibus debitis laboriosam! Esse debitis obcaecati blanditiis at impedit quibusdam!",
+      "Effortlessly breathable and timelessly relaxed. The removable linen slipcover softens with every wash, celebrating organic textures and mindful craftsmanship.",
     reviews: [
       {
-        rating: 4.6,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
-      },
-      {
         rating: 4.9,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
+        text: "Removable covers are a game-changer with kids and pets. Highly recommended.",
       },
     ],
-    avgRating: 4.7,
-  },
-  {
-    id: "07",
-    productName: "Sakarias Armchair",
-    imgUrl: productImg07,
-    category: "chair",
-    price: 99,
-    shortDesc:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Consequuntur iure quas illo voluptates labore tempore!",
-    description:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Optio nostrum accusantium iste, voluptas cumque provident! Consequatur officiis animi rem tempore voluptate cumque hic similique aperiam ut consectetur distinctio repudiandae quia quam quos, quas illo, iusto, necessitatibus odio veniam exercitationem quis voluptatibus debitis laboriosam! Esse debitis obcaecati blanditiis at impedit quibusdam!",
-    reviews: [
-      {
-        rating: 4.6,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
-      },
-      {
-        rating: 4.9,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
-      },
-    ],
-    avgRating: 4.7,
+    avgRating: 4.9,
   },
 
   {
     id: "27",
-    productName: "Modern Arm Sofa",
+    productName: "Modern Deep Arm Atelier Sofa",
     imgUrl: productImg007,
     category: "sofa",
-    price: 173,
+    price: 365,
     shortDesc:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Consequuntur iure quas illo voluptates labore tempore!",
+      "Compact two-seater sofa with generous wide armrests that double as perch surfaces.",
     description:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Optio nostrum accusantium iste, voluptas cumque provident! Consequatur officiis animi rem tempore voluptate cumque hic similique aperiam ut consectetur distinctio repudiandae quia quam quos, quas illo, iusto, necessitatibus odio veniam exercitationem quis voluptatibus debitis laboriosam! Esse debitis obcaecati blanditiis at impedit quibusdam!",
+      "Proportioned for modern urban apartments without sacrificing comfort. Features reinforced corner blocks and pocket-coil internal seating springs.",
     reviews: [
       {
-        rating: 4.6,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
-      },
-      {
-        rating: 4.9,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
+        rating: 4.7,
+        text: "Clean, crisp design. Fits our living room perfectly.",
       },
     ],
     avgRating: 4.7,
   },
 
+  // ==================== CHAIRS & ARMCHAIRS ====================
   {
-    id: "08",
-    productName: "Baltsar Chair",
-    imgUrl: productImg08,
+    id: "07",
+    productName: "Sakarias Lounge Armchair",
+    imgUrl: productImg07,
     category: "chair",
-    price: 89,
+    price: 185,
     shortDesc:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Consequuntur iure quas illo voluptates labore tempore!",
+      "Generously proportioned lounge chair with high wrap-around back and solid ash wood legs.",
     description:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Optio nostrum accusantium iste, voluptas cumque provident! Consequatur officiis animi rem tempore voluptate cumque hic similique aperiam ut consectetur distinctio repudiandae quia quam quos, quas illo, iusto, necessitatibus odio veniam exercitationem quis voluptatibus debitis laboriosam! Esse debitis obcaecati blanditiis at impedit quibusdam!",
+      "The Sakarias armchair envelops the body in supportive serenity. Designed for dining heads or fireside relaxing, featuring fire-retardant foam and removable cushion covers.",
     reviews: [
       {
-        rating: 4.6,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
+        rating: 4.8,
+        text: "Super comfortable for hours of sitting, great lumbar support.",
       },
+    ],
+    avgRating: 4.8,
+  },
+
+  {
+    id: "08",
+    productName: "Baltsar Sculptural Chair",
+    imgUrl: productImg08,
+    category: "chair",
+    price: 145,
+    shortDesc:
+      "Curved tub-style accent chair upholstered in textured weave fabric with black powder-coated swivel base.",
+    description:
+      "Dynamic 360-degree silent swivel mechanism makes the Baltsar as versatile as it is striking. Perfect for creative studios, home libraries, and contemporary dining tables.",
+    reviews: [
       {
-        rating: 4.9,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
+        rating: 4.7,
+        text: "The smooth swivel and rounded backrest make this my favorite desk chair.",
       },
     ],
     avgRating: 4.7,
@@ -254,250 +209,196 @@ const products = [
 
   {
     id: "09",
-    productName: "Helmar Chair",
+    productName: "Helmar Ash Wood Armchair",
     imgUrl: productImg09,
     category: "chair",
-    price: 112,
+    price: 195,
     shortDesc:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Consequuntur iure quas illo voluptates labore tempore!",
+      "Exposed solid European ash timber frame paired with thick canvas and foam-core cushions.",
     description:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Optio nostrum accusantium iste, voluptas cumque provident! Consequatur officiis animi rem tempore voluptate cumque hic similique aperiam ut consectetur distinctio repudiandae quia quam quos, quas illo, iusto, necessitatibus odio veniam exercitationem quis voluptatibus debitis laboriosam! Esse debitis obcaecati blanditiis at impedit quibusdam!",
+      "Honoring honest joinery and architectural woodwork. The precision-milled ash frame reveals natural grain variations, hand-finished with organic matte wax.",
     reviews: [
       {
-        rating: 4.6,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
-      },
-      {
-        rating: 4.9,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
+        rating: 5.0,
+        text: "True Scandinavian masterpiece. Build quality is top-notch.",
       },
     ],
-    avgRating: 4.7,
+    avgRating: 4.9,
   },
 
   {
     id: "10",
-    productName: "Apple iPhone 12 Pro",
-    imgUrl: productImg13,
-    category: "mobile",
-    price: 799,
-    shortDesc:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Consequuntur iure quas illo voluptates labore tempore!",
-    description:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Optio nostrum accusantium iste, voluptas cumque provident! Consequatur officiis animi rem tempore voluptate cumque hic similique aperiam ut consectetur distinctio repudiandae quia quam quos, quas illo, iusto, necessitatibus odio veniam exercitationem quis voluptatibus debitis laboriosam! Esse debitis obcaecati blanditiis at impedit quibusdam!",
-    reviews: [
-      {
-        rating: 4.8,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
-      },
-      {
-        rating: 4.9,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
-      },
-    ],
-    avgRating: 4.8,
-  },
-  {
-    id: "25",
-    productName: "Sakarias Armchair",
+    productName: "Ekenäset Mid-Century Velvet Armchair",
     imgUrl: productImg10,
     category: "chair",
-    price: 99,
+    price: 210,
     shortDesc:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Consequuntur iure quas illo voluptates labore tempore!",
+      "Iconic 1950s silhouette updated with heavy cotton velvet and tapered walnut-stained beech arms.",
     description:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Optio nostrum accusantium iste, voluptas cumque provident! Consequatur officiis animi rem tempore voluptate cumque hic similique aperiam ut consectetur distinctio repudiandae quia quam quos, quas illo, iusto, necessitatibus odio veniam exercitationem quis voluptatibus debitis laboriosam! Esse debitis obcaecati blanditiis at impedit quibusdam!",
-    reviews: [
-      {
-        rating: 4.6,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
-      },
-      {
-        rating: 4.9,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
-      },
-    ],
-    avgRating: 4.7,
-  },
-  {
-    id: "11",
-    productName: "Apple iPhone 12 Max",
-    imgUrl: productImg14,
-    category: "mobile",
-    price: 799,
-    shortDesc:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Consequuntur iure quas illo voluptates labore tempore!",
-    description:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Optio nostrum accusantium iste, voluptas cumque provident! Consequatur officiis animi rem tempore voluptate cumque hic similique aperiam ut consectetur distinctio repudiandae quia quam quos, quas illo, iusto, necessitatibus odio veniam exercitationem quis voluptatibus debitis laboriosam! Esse debitis obcaecati blanditiis at impedit quibusdam!",
+      "Vintage soul with modern resilience. Designed to be viewed and admired from all 360 degrees with refined back detailing.",
     reviews: [
       {
         rating: 4.8,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
-      },
-      {
-        rating: 4.9,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
+        text: "Classy vintage look. The wood arms have a silky smooth finish.",
       },
     ],
     avgRating: 4.8,
+  },
+
+  // ==================== TABLES & CONSOLES ====================
+  {
+    id: "11",
+    productName: "Aura Fluted Marble Coffee Table",
+    imgUrl: tableImg01,
+    category: "table",
+    price: 340,
+    shortDesc:
+      "Round honed Carrara marble top sitting on an artisanal fluted solid natural oak pedestal base.",
+    description:
+      "A stunning centerpiece for refined living rooms. The natural grey veining of the honed marble contrasts warmly against vertical oak fluting, protected by an invisible matte sealant against spills.",
+    reviews: [
+      {
+        rating: 5.0,
+        text: "The marble top is heavy and genuine, and the fluted wood base is pure art.",
+      },
+      {
+        rating: 4.9,
+        text: "Everyone who visits asks where we got this table. Spectacular quality!",
+      },
+    ],
+    avgRating: 5.0,
   },
 
   {
     id: "12",
-    productName: "Realme 8",
-    imgUrl: productImg15,
-    category: "mobile",
-    price: 599,
+    productName: "København Solid Oak Dining Table",
+    imgUrl: tableImg02,
+    category: "table",
+    price: 680,
     shortDesc:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Consequuntur iure quas illo voluptates labore tempore!",
+      "Extendable 6 to 8-seater dining table crafted from sustainable Nordic white oak with soft rounded edges.",
     description:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Optio nostrum accusantium iste, voluptas cumque provident! Consequatur officiis animi rem tempore voluptate cumque hic similique aperiam ut consectetur distinctio repudiandae quia quam quos, quas illo, iusto, necessitatibus odio veniam exercitationem quis voluptatibus debitis laboriosam! Esse debitis obcaecati blanditiis at impedit quibusdam!",
+      "Crafted for memorable family gatherings. Features softly rounded bullnose edges, heavy cylindrical legs, and a smooth buttery surface treated with non-toxic botanical oil.",
     reviews: [
       {
-        rating: 4.8,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
-      },
-      {
         rating: 4.9,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
+        text: "Solid oak through and through. Incredible craftsmanship that will last generations.",
       },
     ],
-    avgRating: 4.8,
+    avgRating: 4.9,
   },
 
   {
     id: "13",
-    productName: "One Plus Nord",
-    imgUrl: productImg16,
-    category: "mobile",
-    price: 799,
+    productName: "Søren Sculptural Walnut Console Table",
+    imgUrl: tableImg03,
+    category: "table",
+    price: 420,
     shortDesc:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Consequuntur iure quas illo voluptates labore tempore!",
+      "Curved fluid American walnut console table featuring a rough-chiselled natural travertine top shelf.",
     description:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Optio nostrum accusantium iste, voluptas cumque provident! Consequatur officiis animi rem tempore voluptate cumque hic similique aperiam ut consectetur distinctio repudiandae quia quam quos, quas illo, iusto, necessitatibus odio veniam exercitationem quis voluptatibus debitis laboriosam! Esse debitis obcaecati blanditiis at impedit quibusdam!",
+      "A sculptural statement for entryways and living corridors. The organic sweeping walnut base defies gravity, crowned with an artisan-chiseled travertine stone surface.",
     reviews: [
       {
-        rating: 4.8,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
-      },
-      {
         rating: 4.9,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
+        text: "Breathtaking in person. Truly looks like a museum gallery installation.",
       },
     ],
-    avgRating: 4.8,
+    avgRating: 4.9,
   },
 
   {
     id: "14",
-    productName: "Apple iPhone 13 Pro",
-    imgUrl: productImg17,
-    category: "mobile",
-    price: 899,
+    productName: "Stockholm Round Bistro Table",
+    imgUrl: tableImg04,
+    category: "table",
+    price: 240,
     shortDesc:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Consequuntur iure quas illo voluptates labore tempore!",
+      "Compact 36-inch round breakfast table with cast iron pedestal base and wire-brushed oak veneer.",
     description:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Optio nostrum accusantium iste, voluptas cumque provident! Consequatur officiis animi rem tempore voluptate cumque hic similique aperiam ut consectetur distinctio repudiandae quia quam quos, quas illo, iusto, necessitatibus odio veniam exercitationem quis voluptatibus debitis laboriosam! Esse debitis obcaecati blanditiis at impedit quibusdam!",
+      "Ideal for morning coffee corners, compact dining alcoves, or creative studio meeting zones. The weighted base ensures rock-solid stability.",
     reviews: [
       {
-        rating: 4.8,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
-      },
-      {
-        rating: 4.9,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
+        rating: 4.7,
+        text: "Sturdy, doesn't wobble at all, and looks charming with our bentwood chairs.",
       },
     ],
-    avgRating: 4.8,
+    avgRating: 4.7,
   },
 
+  // ==================== DESIGNER LIGHTING ====================
   {
     id: "15",
-    productName: "Samsung Galaxy S22",
-    imgUrl: productImg18,
-    category: "mobile",
-    price: 699,
+    productName: "Vesper Brushed Brass Arc Floor Lamp",
+    imgUrl: lightingImg01,
+    category: "lighting",
+    price: 290,
     shortDesc:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Consequuntur iure quas illo voluptates labore tempore!",
+      "Sweeping architectural brass arch with a delicate pleated paper conical shade and weighted brass base.",
     description:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Optio nostrum accusantium iste, voluptas cumque provident! Consequatur officiis animi rem tempore voluptate cumque hic similique aperiam ut consectetur distinctio repudiandae quia quam quos, quas illo, iusto, necessitatibus odio veniam exercitationem quis voluptatibus debitis laboriosam! Esse debitis obcaecati blanditiis at impedit quibusdam!",
+      "Casts warm, diffused ambient luminescence across seating arrangements without taking up tabletop space. Equipped with a foot-switch dimmer and braided fabric cord.",
     reviews: [
       {
-        rating: 4.8,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
-      },
-      {
-        rating: 4.9,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
+        rating: 5.0,
+        text: "Creates the most romantic, warm ambiance in our lounge. Absolute perfection.",
       },
     ],
-    avgRating: 4.8,
+    avgRating: 5.0,
   },
 
   {
     id: "16",
-    productName: "Rolex Watch",
-    imgUrl: productImg19,
-    category: "watch",
-    price: 299,
+    productName: "Lumina Tactile Ceramic Mushroom Table Lamp",
+    imgUrl: lightingImg02,
+    category: "lighting",
+    price: 165,
     shortDesc:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Consequuntur iure quas illo voluptates labore tempore!",
+      "Hand-thrown matte stoneware mushroom table lamp with integrated 2700K warm LED glow.",
     description:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Optio nostrum accusantium iste, voluptas cumque provident! Consequatur officiis animi rem tempore voluptate cumque hic similique aperiam ut consectetur distinctio repudiandae quia quam quos, quas illo, iusto, necessitatibus odio veniam exercitationem quis voluptatibus debitis laboriosam! Esse debitis obcaecati blanditiis at impedit quibusdam!",
+      "Tactile, grounding, and atmospheric. The unglazed textured ceramic body radiates peaceful serenity on nightstands, bookshelves, and side consoles.",
     reviews: [
       {
-        rating: 4.8,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
-      },
-      {
         rating: 4.9,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
+        text: "The textured ceramic is gorgeous and the warm light is so gentle on the eyes.",
       },
     ],
-    avgRating: 4.8,
+    avgRating: 4.9,
   },
 
   {
     id: "17",
-    productName: "Timex Easy Reader Watch",
-    imgUrl: productImg20,
-    category: "watch",
-    price: 299,
+    productName: "Solstice Frosted Glass Globe Chandelier",
+    imgUrl: lightingImg03,
+    category: "lighting",
+    price: 490,
     shortDesc:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Consequuntur iure quas illo voluptates labore tempore!",
+      "Linear branching brass chandelier featuring 8 handblown frosted opal glass illumination spheres.",
     description:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Optio nostrum accusantium iste, voluptas cumque provident! Consequatur officiis animi rem tempore voluptate cumque hic similique aperiam ut consectetur distinctio repudiandae quia quam quos, quas illo, iusto, necessitatibus odio veniam exercitationem quis voluptatibus debitis laboriosam! Esse debitis obcaecati blanditiis at impedit quibusdam!",
+      "An architectural ceiling centerpiece designed to suspend effortlessly over dining tables or kitchen islands. Fully dimmable with adjustable hanging drop rods.",
     reviews: [
       {
-        rating: 4.8,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
-      },
-      {
         rating: 4.9,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
+        text: "Transformed our dining area completely. High-end gallery aesthetic.",
       },
     ],
-    avgRating: 4.8,
+    avgRating: 4.9,
   },
 
+  // ==================== HOME DECOR & ACCENTS ====================
   {
     id: "18",
-    productName: "Rolex Watch",
-    imgUrl: productImg21,
-    category: "watch",
-    price: 299,
+    productName: "Kanso Stoneware Ceramic Vase Trio",
+    imgUrl: decorImg01,
+    category: "decor",
+    price: 115,
     shortDesc:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Consequuntur iure quas illo voluptates labore tempore!",
+      "Artisanal set of three textured earthenware vases in natural sand, terracotta, and matte charcoal.",
     description:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Optio nostrum accusantium iste, voluptas cumque provident! Consequatur officiis animi rem tempore voluptate cumque hic similique aperiam ut consectetur distinctio repudiandae quia quam quos, quas illo, iusto, necessitatibus odio veniam exercitationem quis voluptatibus debitis laboriosam! Esse debitis obcaecati blanditiis at impedit quibusdam!",
+      "Handcrafted by ceramic artisans using raw clays and tactile reactive glazes. Perfect styled together on a dining table or placed individually throughout your shelves.",
     reviews: [
       {
         rating: 4.8,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
-      },
-      {
-        rating: 4.9,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
+        text: "Heavy, earthy, and gorgeous. Each piece has subtle unique artisan markings.",
       },
     ],
     avgRating: 4.8,
@@ -505,68 +406,37 @@ const products = [
 
   {
     id: "19",
-    productName: "Apple Watch",
-    imgUrl: productImg26,
-    category: "watch",
-    price: 399,
+    productName: "Arcadia Asymmetrical Brass Wall Mirror",
+    imgUrl: decorImg02,
+    category: "decor",
+    price: 260,
     shortDesc:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Consequuntur iure quas illo voluptates labore tempore!",
+      "Pond-inspired organic curved wall mirror with a slender 4mm hand-brushed antique brass rim.",
     description:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Optio nostrum accusantium iste, voluptas cumque provident! Consequatur officiis animi rem tempore voluptate cumque hic similique aperiam ut consectetur distinctio repudiandae quia quam quos, quas illo, iusto, necessitatibus odio veniam exercitationem quis voluptatibus debitis laboriosam! Esse debitis obcaecati blanditiis at impedit quibusdam!",
+      "Brings natural light, depth, and organic movement into hallways and living areas. High-definition silvered glass with anti-shatter safety backing and multi-directional hangers.",
     reviews: [
       {
-        rating: 4.8,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
-      },
-      {
-        rating: 4.9,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
+        rating: 5.0,
+        text: "Looks like a liquid drop on the wall. Incredible reflection clarity and craftsmanship.",
       },
     ],
-    avgRating: 4.8,
+    avgRating: 5.0,
   },
 
   {
     id: "20",
-    productName: "Beat Studio Wireless",
-    imgUrl: productImg23,
-    category: "wireless",
-    price: 199,
+    productName: "Heirloom Bouclé & Heavy Linen Cushion Suite",
+    imgUrl: decorImg03,
+    category: "decor",
+    price: 85,
     shortDesc:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Consequuntur iure quas illo voluptates labore tempore!",
+      "Set of luxury textured bouclé and washed Belgian linen accent pillows filled with premium down alternative.",
     description:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Optio nostrum accusantium iste, voluptas cumque provident! Consequatur officiis animi rem tempore voluptate cumque hic similique aperiam ut consectetur distinctio repudiandae quia quam quos, quas illo, iusto, necessitatibus odio veniam exercitationem quis voluptatibus debitis laboriosam! Esse debitis obcaecati blanditiis at impedit quibusdam!",
+      "Layering tactile warmth onto leather and fabric sofas. Hypoallergenic micro-cluster fiber fill ensures plush sink-in comfort with concealed brass zipper closures.",
     reviews: [
       {
         rating: 4.8,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
-      },
-      {
-        rating: 4.9,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
-      },
-    ],
-    avgRating: 4.8,
-  },
-
-  {
-    id: "22",
-    productName: "Beat EP Headphones",
-    imgUrl: productImg25,
-    category: "wireless",
-    price: 199,
-    shortDesc:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Consequuntur iure quas illo voluptates labore tempore!",
-    description:
-      "Lorem ipsum dolor sit amet consectetur adipisicing elit. Optio nostrum accusantium iste, voluptas cumque provident! Consequatur officiis animi rem tempore voluptate cumque hic similique aperiam ut consectetur distinctio repudiandae quia quam quos, quas illo, iusto, necessitatibus odio veniam exercitationem quis voluptatibus debitis laboriosam! Esse debitis obcaecati blanditiis at impedit quibusdam!",
-    reviews: [
-      {
-        rating: 4.8,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
-      },
-      {
-        rating: 4.9,
-        text: "Lorem ipsum dolor sit amet consectetur adipisicing elit.",
+        text: "Plump, premium feel and the texture pairing is so luxurious.",
       },
     ],
     avgRating: 4.8,

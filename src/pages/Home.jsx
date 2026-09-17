@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import Helmet from "../components/Helmet/Helmet";
 import products from "../assets/data/products";
@@ -7,62 +7,48 @@ import { Container, Row, Col } from "react-bootstrap";
 import heroImg from "../assets/images/hero-img.png";
 import Services from "../services/Services";
 import ProductsList from "../components/Ui/ProductsList";
-import { useState, useEffect } from "react";
 import counterImg from "../assets/images/counter-timer-img.png";
 import Clock from "../components/Ui/Clock";
 
 function Home() {
-  const [trindingProducts, setTrindingProducts] = useState([]);
-  const [bestSalesProducts, setBestSalesProducts] = useState([]);
-  const [mobileProducts, setMobileProducts] = useState([]);
-  const [wirelessProducts, setWirelessProducts] = useState([]);
-  const [popularProducts, setPopularProducts] = useState([]);
+  const [sofaProducts, setSofaProducts] = useState([]);
+  const [chairProducts, setChairProducts] = useState([]);
+  const [tableProducts, setTableProducts] = useState([]);
+  const [lightingProducts, setLightingProducts] = useState([]);
+  const [decorProducts, setDecorProducts] = useState([]);
 
   const year = new Date().getFullYear();
 
   useEffect(() => {
-    const filteredTrendingProducts = products.filter(
-      (item) => item.category === "chair"
-    );
+    const sofas = products.filter((item) => item.category === "sofa");
+    const chairs = products.filter((item) => item.category === "chair");
+    const tables = products.filter((item) => item.category === "table");
+    const lighting = products.filter((item) => item.category === "lighting");
+    const decor = products.filter((item) => item.category === "decor");
 
-    const filteredBestSalesProducts = products.filter(
-      (item) => item.category === "sofa"
-    );
-
-    const filteredMobileProducts = products.filter(
-      (item) => item.category === "mobile"
-    );
-
-    const filteredWirelessProducts = products.filter(
-      (item) => item.category === "wireless"
-    );
-
-    const filteredPopularProducts = products.filter(
-      (item) => item.category === "watch"
-    );
-
-    setTrindingProducts(filteredTrendingProducts);
-    setBestSalesProducts(filteredBestSalesProducts);
-    setMobileProducts(filteredMobileProducts);
-    setWirelessProducts(filteredWirelessProducts);
-    setPopularProducts(filteredPopularProducts);
+    setSofaProducts(sofas);
+    setChairProducts(chairs);
+    setTableProducts(tables);
+    setLightingProducts(lighting);
+    setDecorProducts(decor);
   }, []);
 
   return (
-    <Helmet title={"Home | L'HABILLEUR"}>
+    <Helmet title={"Home | L'HABILLEUR Atelier"}>
+      {/* Hero Showcase Section */}
       <section className="hero__section">
         <Container>
           <Row className="align-items-center g-4">
             <Col lg="6" md="6">
               <div className="hero__content">
-                <p className="hero__subtitle">Curated Collection &bull; {year}</p>
+                <p className="hero__subtitle">Curated Furniture Atelier &bull; {year}</p>
                 <h2>Make Your Interior Minimalistic & Timeless</h2>
                 <p className="hero__desc">
-                  Discover refined furniture and architectural lifestyle pieces handcrafted with passionate craftsmanship, premium materials, and understated modern elegance.
+                  Discover refined furniture and architectural living pieces handcrafted with passionate Scandinavian craftsmanship, sustainable solid oak, and tactile natural textiles.
                 </p>
 
                 <Link to="/shop" className="buy__btn">
-                  <span>Explore Collection</span>
+                  <span>Explore Furniture Collection</span>
                   <i className="ri-arrow-right-line"></i>
                 </Link>
               </div>
@@ -79,71 +65,79 @@ function Home() {
 
       <Services />
 
+      {/* 1. Sofas & Sectionals */}
       <section className="trending__products">
         <Container>
           <Row>
             <Col lg="12" className="text-center">
-              <h2 className="section__title">Trending Collection</h2>
+              <span className="text-uppercase fw-bold text-muted small letter-spacing-1">Living Room Pieces</span>
+              <h2 className="section__title">Sofas & Sectionals</h2>
             </Col>
-            <ProductsList data={trindingProducts} />
+            <ProductsList data={sofaProducts} />
           </Row>
         </Container>
       </section>
 
+      {/* 2. Dining & Coffee Tables */}
       <section className="best__sales">
         <Container>
           <Row>
             <Col lg="12" className="text-center">
-              <h2 className="section__title">Best Sellers</h2>
+              <span className="text-uppercase fw-bold text-muted small letter-spacing-1">Architectural Surfaces</span>
+              <h2 className="section__title">Dining & Coffee Tables</h2>
             </Col>
-            <ProductsList data={bestSalesProducts} />
-            <ProductsList data={mobileProducts} />
+            <ProductsList data={tableProducts} />
           </Row>
         </Container>
       </section>
 
+      {/* Limited Season Offer Hero */}
       <section className="py-2">
         <Container>
           <div className="timer__count">
             <Row className="align-items-center">
               <Col lg="6" md="12" className="count__down-col">
                 <div className="clock__top-content">
-                  <h4>Limited Season Offer</h4>
-                  <h3>Handcrafted Atelier Armchair</h3>
+                  <h4>Limited Atelier Commission</h4>
+                  <h3>Handcrafted Nordic Armchair</h3>
                 </div>
                 <Clock />
 
-                <Link to="/shop" className="store__btn">
-                  <span>Shop This Offer</span>
+                <Link to="/shop?category=chair" className="store__btn">
+                  <span>Explore Armchairs</span>
                   <i className="ri-arrow-right-line"></i>
                 </Link>
               </Col>
               <Col lg="6" md="12" className="text-end counter__img">
-                <img src={counterImg} alt="Offer product" />
+                <img src={counterImg} alt="Armchair offer" />
               </Col>
             </Row>
           </div>
         </Container>
       </section>
 
+      {/* 3. Lounge & Accent Chairs */}
       <section className="new__arrivals">
         <Container>
           <Row>
             <Col lg="12" className="text-center">
-              <h2 className="section__title">New Arrivals</h2>
+              <span className="text-uppercase fw-bold text-muted small letter-spacing-1">Sculptural Seating</span>
+              <h2 className="section__title">Lounge & Accent Chairs</h2>
             </Col>
-            <ProductsList data={wirelessProducts} />
+            <ProductsList data={chairProducts} />
           </Row>
         </Container>
       </section>
 
+      {/* 4. Designer Lighting & Accents */}
       <section className="popular__category">
         <Container>
           <Row>
             <Col lg="12" className="text-center">
-              <h2 className="section__title">Popular in Atelier</h2>
+              <span className="text-uppercase fw-bold text-muted small letter-spacing-1">Ambiance & Details</span>
+              <h2 className="section__title">Lighting & Home Accents</h2>
             </Col>
-            <ProductsList data={popularProducts} />
+            <ProductsList data={[...lightingProducts, ...decorProducts]} />
           </Row>
         </Container>
       </section>

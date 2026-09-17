@@ -25,23 +25,23 @@ const specDetails = {
     warranty: "5-Year Craftsmanship Guarantee",
     delivery: "Express Courier (3-5 Business Days)",
   },
-  watch: {
-    dimensions: "42mm Case Diameter & 20mm Lug",
-    materials: "316L Stainless Steel & Sapphire Glass",
-    warranty: "3-Year International Horology Warranty",
-    delivery: "Insured Express Priority Delivery",
+  table: {
+    dimensions: '78"W × 38"D × 30"H (Standard Proportion)',
+    materials: "Honed Natural Marble, Solid Ash & European Oak",
+    warranty: "10-Year Structural Frame Guarantee",
+    delivery: "White-Glove In-Home Assembly",
   },
-  mobile: {
-    dimensions: '6.7" OLED & Aerospace Titanium Body',
-    materials: "Gorilla Glass Victus & Recycled Ceramic",
-    warranty: "2-Year Manufacturer Official Warranty",
-    delivery: "Next-Day Priority Secure Courier",
+  lighting: {
+    dimensions: 'Adjustable Drop / Cord (Up to 72"H)',
+    materials: "Solid Brushed Brass & Mouth-Blown Frosted Glass",
+    warranty: "5-Year Fixture & Electrical Guarantee",
+    delivery: "Insured Fragile-Care Express Delivery",
   },
-  wireless: {
-    dimensions: "Over-Ear Acoustic Cushion & 40mm Drivers",
-    materials: "Anodized Aluminium & Memory Foam",
-    warranty: "2-Year Acoustic Fidelity Warranty",
-    delivery: "Standard Express Delivery",
+  decor: {
+    dimensions: 'Artisanal Dimensions (Handcrafted)',
+    materials: "Stoneware Ceramic, Belgian Linen & Cast Brass",
+    warranty: "3-Year Artisan Authenticity Guarantee",
+    delivery: "Secure Shock-Proof Packaging",
   },
 };
 

@@ -58,10 +58,10 @@ const Footer = () => {
                   <Link to="/shop?category=sofa">Modern Sofas</Link>
                 </ListGroupItem>
                 <ListGroupItem className="ps-0 border-0">
-                  <Link to="/shop?category=watch">Horology</Link>
+                  <Link to="/shop?category=table">Tables & Consoles</Link>
                 </ListGroupItem>
                 <ListGroupItem className="ps-0 border-0">
-                  <Link to="/orders">My Orders</Link>
+                  <Link to="/shop?category=lighting">Lighting & Decor</Link>
                 </ListGroupItem>
               </ListGroup>
             </div>

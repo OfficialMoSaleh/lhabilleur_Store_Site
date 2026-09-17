@@ -127,11 +127,11 @@ function Shop() {
               <div className="filter__widget">
                 <select onChange={handleFilter} value={filterCategory} aria-label="Filter by category">
                   <option value="">All Categories</option>
-                  <option value="sofa">Sofa</option>
-                  <option value="mobile">Mobile</option>
-                  <option value="chair">Chair</option>
-                  <option value="watch">Watch</option>
-                  <option value="wireless">Wireless</option>
+                  <option value="sofa">Sofas & Sectionals</option>
+                  <option value="chair">Chairs & Armchairs</option>
+                  <option value="table">Dining & Coffee Tables</option>
+                  <option value="lighting">Lighting & Lamps</option>
+                  <option value="decor">Home Accents & Decor</option>
                 </select>
               </div>
             </Col>

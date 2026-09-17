@@ -97,16 +97,19 @@ const QuickSearchModal = ({ isOpen, onClose }) => {
                   <span className="quick-search__label">Popular Collections</span>
                   <div className="quick-search__tags">
                     <button type="button" onClick={() => handleCategoryClick('sofa')}>
-                      Modern Sofas
+                      Sofas & Couches
                     </button>
                     <button type="button" onClick={() => handleCategoryClick('chair')}>
                       Armchairs
                     </button>
-                    <button type="button" onClick={() => handleCategoryClick('watch')}>
-                      Horology
+                    <button type="button" onClick={() => handleCategoryClick('table')}>
+                      Tables & Consoles
                     </button>
-                    <button type="button" onClick={() => handleCategoryClick('mobile')}>
-                      Living
+                    <button type="button" onClick={() => handleCategoryClick('lighting')}>
+                      Designer Lighting
+                    </button>
+                    <button type="button" onClick={() => handleCategoryClick('decor')}>
+                      Home Accents
                     </button>
                   </div>
                 </div>
