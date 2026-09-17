@@ -21,9 +21,28 @@ function Cart() {
 
   const handleConfirmDelete = () => {
     if (itemToDelete) {
-      dispatch(cartActions.deleteItem(itemToDelete.id));
+      dispatch(cartActions.removeItem(itemToDelete.id));
       toast.info(`Removed ${itemToDelete.productName} from your bag`);
       setItemToDelete(null);
+    }
+  };
+
+  const handleIncreaseQty = (item) => {
+    dispatch(
+      cartActions.addItem({
+        id: item.id,
+        productName: item.productName,
+        price: item.price,
+        imgUrl: item.imgUrl,
+      })
+    );
+  };
+
+  const handleDecreaseQty = (item) => {
+    if (item.quantity > 1) {
+      dispatch(cartActions.deleteItem(item.id));
+    } else {
+      setItemToDelete(item);
     }
   };
 
@@ -61,7 +80,9 @@ function Cart() {
                       {cartItems.map((item, index) => (
                         <Tr
                           item={item}
-                          key={index}
+                          key={item.id || index}
+                          onIncrease={() => handleIncreaseQty(item)}
+                          onDecrease={() => handleDecreaseQty(item)}
                           onDeleteClick={() => setItemToDelete(item)}
                         />
                       ))}
@@ -134,7 +155,7 @@ function Cart() {
   );
 }
 
-const Tr = ({ item, onDeleteClick }) => {
+const Tr = ({ item, onIncrease, onDecrease, onDeleteClick }) => {
   return (
     <tr>
       <td>
@@ -154,16 +175,34 @@ const Tr = ({ item, onDeleteClick }) => {
         <span className="cart__item-price">${item.price}</span>
       </td>
       <td className="text-center">
-        <span className="badge bg-light text-dark border px-3 py-2 fw-semibold">
-          {item.quantity}
-        </span>
+        <div className="cart__qty-control">
+          <button
+            type="button"
+            className="cart__qty-btn"
+            onClick={onDecrease}
+            title="Decrease quantity"
+            aria-label="Decrease quantity"
+          >
+            <i className="ri-subtract-line"></i>
+          </button>
+          <span className="cart__qty-value">{item.quantity}</span>
+          <button
+            type="button"
+            className="cart__qty-btn"
+            onClick={onIncrease}
+            title="Increase quantity"
+            aria-label="Increase quantity"
+          >
+            <i className="ri-add-line"></i>
+          </button>
+        </div>
       </td>
       <td className="text-end">
         <button
           type="button"
           onClick={onDeleteClick}
           className="cart__delete-btn"
-          title="Remove from cart"
+          title="Remove piece from bag"
           aria-label="Remove item"
         >
           <i className="ri-delete-bin-line" />

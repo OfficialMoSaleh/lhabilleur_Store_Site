@@ -61,6 +61,59 @@
   color: var(--primary-color);
 }
 
+/* Luxury Quantity Control in Cart */
+.cart__qty-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 3px 5px;
+  gap: 4px;
+  transition: all 0.2s ease;
+}
+
+.cart__qty-control:hover {
+  border-color: #cbd5e1;
+  background: #f1f5f9;
+}
+
+.cart__qty-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: none;
+  background: #ffffff;
+  color: var(--primary-color, #0a1d37);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  box-shadow: 0 1px 3px rgba(10, 29, 55, 0.08);
+  font-size: 14px;
+}
+
+.cart__qty-btn:hover {
+  background: var(--primary-color, #0a1d37);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.cart__qty-btn:active {
+  transform: scale(0.92);
+}
+
+.cart__qty-value {
+  min-width: 32px;
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--primary-color, #0a1d37);
+  user-select: none;
+}
+
 .cart__delete-btn {
   width: 34px;
   height: 34px;

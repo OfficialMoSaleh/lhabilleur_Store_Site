@@ -85,6 +85,23 @@ const cartSlice = createSlice({
       saveCartItemsToLocalStorage(state.cartItems);
     },
 
+    removeItem: (state, action) => {
+      const id = action.payload;
+      const existingItem = state.cartItems.find((item) => item.id === id);
+
+      if (existingItem) {
+        state.cartItems = state.cartItems.filter((item) => item.id !== id);
+        state.totalQuantity -= existingItem.quantity;
+      }
+
+      state.totalAmount = state.cartItems.reduce(
+        (total, item) => total + Number(item.totalPrice),
+        0
+      );
+
+      saveCartItemsToLocalStorage(state.cartItems);
+    },
+
     setCart: (state, action) => {
       const items = action.payload || [];
       state.cartItems = items;
