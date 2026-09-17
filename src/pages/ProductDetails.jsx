@@ -12,6 +12,8 @@ import { wishlistActions } from "../redux/slices/wishlistSlice";
 import { toast } from "react-toastify";
 import useAuth from "../custom-hooks/useAuth";
 import { fetchProductReviews, addProductReview } from "../services/reviewService";
+import RecentlyViewed from "../components/Ui/RecentlyViewed";
+import { addToRecentlyViewed } from "../services/recentlyViewedService";
 
 const specDetails = {
   sofa: {
@@ -76,6 +78,7 @@ function ProductDetails() {
       setQuantity(1);
       setReviewText("");
       setUserRating(5);
+      addToRecentlyViewed(product);
 
       // Fetch live verified reviews from Firestore
       const loadReviews = async () => {
@@ -645,6 +648,11 @@ function ProductDetails() {
                 <ProductsList data={relatedProducts} />
               </>
             )}
+
+            {/* Recently Viewed Pieces */}
+            <Col lg="12">
+              <RecentlyViewed currentProductId={product.id} />
+            </Col>
           </Row>
         </Container>
       </section>

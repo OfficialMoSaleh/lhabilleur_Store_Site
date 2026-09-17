@@ -72,7 +72,7 @@ const ProductCard = ({ item }) => {
   };
 
   const originalPrice = Math.round(item.price * 1.25);
-  const materialTag = materialMap[item.category] || 'Artisanal Handcrafted';
+  const materialTag = item.material || materialMap[item.category] || 'Artisanal Handcrafted';
   const ratingValue = item.avgRating || 4.7;
   const reviewCount = item.reviews?.length || 8;
 

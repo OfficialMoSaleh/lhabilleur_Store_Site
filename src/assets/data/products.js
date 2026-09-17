@@ -36,6 +36,7 @@ const products = [
     productName: "Stone and Beam Westview Sofa",
     imgUrl: productImg01,
     category: "sofa",
+    material: "Belgian Linen",
     price: 395,
     shortDesc:
       "Handcrafted three-seater sofa wrapped in durable woven linen with kiln-dried solid hardwood frame.",
@@ -59,6 +60,7 @@ const products = [
     productName: "Rivet Bigelow Modern Lounge Couch",
     imgUrl: productImg02,
     category: "sofa",
+    material: "Textured Weave",
     price: 480,
     shortDesc:
       "Architectural low-profile couch with deep seating and brushed antique bronze cylindrical feet.",
@@ -78,6 +80,7 @@ const products = [
     productName: "Amazon Brand Curved Sectional",
     imgUrl: productImg03,
     category: "sofa",
+    material: "Bouclé",
     price: 540,
     shortDesc:
       "Sculptural curved three-piece sectional in warm oat performance textured bouclé.",
@@ -97,6 +100,7 @@ const products = [
     productName: "Fluffy Sheep Bouclé Daybed",
     imgUrl: productImg04,
     category: "sofa",
+    material: "Bouclé",
     price: 320,
     shortDesc:
       "Cloud-soft bouclé single sofa daybed featuring high-density dual cushioning and natural ash legs.",
@@ -116,6 +120,7 @@ const products = [
     productName: "Faux Velvet Chaise Lounge",
     imgUrl: productImg05,
     category: "sofa",
+    material: "Velvet",
     price: 375,
     shortDesc:
       "Tailored velvet chaise with ergonomic reclining slope and hand-stitched French piping.",
@@ -135,6 +140,7 @@ const products = [
     productName: "Nordic Minimalist Linen Sofa",
     imgUrl: productImg06,
     category: "sofa",
+    material: "Belgian Linen",
     price: 410,
     shortDesc:
       "Straight-line Scandinavian silhouette with removable, washable natural Belgian linen slipcovers.",
@@ -154,6 +160,7 @@ const products = [
     productName: "Modern Deep Arm Atelier Sofa",
     imgUrl: productImg007,
     category: "sofa",
+    material: "Belgian Linen",
     price: 365,
     shortDesc:
       "Compact two-seater sofa with generous wide armrests that double as perch surfaces.",
@@ -174,6 +181,7 @@ const products = [
     productName: "Sakarias Lounge Armchair",
     imgUrl: productImg07,
     category: "chair",
+    material: "Solid Ash Wood & Canvas",
     price: 185,
     shortDesc:
       "Generously proportioned lounge chair with high wrap-around back and solid ash wood legs.",
@@ -193,6 +201,7 @@ const products = [
     productName: "Baltsar Sculptural Chair",
     imgUrl: productImg08,
     category: "chair",
+    material: "Textured Weave",
     price: 145,
     shortDesc:
       "Curved tub-style accent chair upholstered in textured weave fabric with black powder-coated swivel base.",
@@ -212,6 +221,7 @@ const products = [
     productName: "Helmar Ash Wood Armchair",
     imgUrl: productImg09,
     category: "chair",
+    material: "Solid Ash Wood",
     price: 195,
     shortDesc:
       "Exposed solid European ash timber frame paired with thick canvas and foam-core cushions.",
@@ -231,6 +241,7 @@ const products = [
     productName: "Ekenäset Mid-Century Velvet Armchair",
     imgUrl: productImg10,
     category: "chair",
+    material: "Velvet",
     price: 210,
     shortDesc:
       "Iconic 1950s silhouette updated with heavy cotton velvet and tapered walnut-stained beech arms.",
@@ -251,6 +262,7 @@ const products = [
     productName: "Aura Fluted Marble Coffee Table",
     imgUrl: tableImg01,
     category: "table",
+    material: "Carrara Marble & Solid Oak",
     price: 340,
     shortDesc:
       "Round honed Carrara marble top sitting on an artisanal fluted solid natural oak pedestal base.",
@@ -274,6 +286,7 @@ const products = [
     productName: "København Solid Oak Dining Table",
     imgUrl: tableImg02,
     category: "table",
+    material: "Solid White Oak",
     price: 680,
     shortDesc:
       "Extendable 6 to 8-seater dining table crafted from sustainable Nordic white oak with soft rounded edges.",
@@ -293,6 +306,7 @@ const products = [
     productName: "Søren Sculptural Walnut Console Table",
     imgUrl: tableImg03,
     category: "table",
+    material: "American Walnut & Travertine",
     price: 420,
     shortDesc:
       "Curved fluid American walnut console table featuring a rough-chiselled natural travertine top shelf.",
@@ -312,6 +326,7 @@ const products = [
     productName: "Stockholm Round Bistro Table",
     imgUrl: tableImg04,
     category: "table",
+    material: "Solid White Oak",
     price: 240,
     shortDesc:
       "Compact 36-inch round breakfast table with cast iron pedestal base and wire-brushed oak veneer.",
@@ -332,6 +347,7 @@ const products = [
     productName: "Vesper Brushed Brass Arc Floor Lamp",
     imgUrl: lightingImg01,
     category: "lighting",
+    material: "Brushed Brass",
     price: 290,
     shortDesc:
       "Sweeping architectural brass arch with a delicate pleated paper conical shade and weighted brass base.",
@@ -351,6 +367,7 @@ const products = [
     productName: "Lumina Tactile Ceramic Mushroom Table Lamp",
     imgUrl: lightingImg02,
     category: "lighting",
+    material: "Ceramic Stoneware",
     price: 165,
     shortDesc:
       "Hand-thrown matte stoneware mushroom table lamp with integrated 2700K warm LED glow.",
@@ -370,6 +387,7 @@ const products = [
     productName: "Solstice Frosted Glass Globe Chandelier",
     imgUrl: lightingImg03,
     category: "lighting",
+    material: "Brass & Opal Glass",
     price: 490,
     shortDesc:
       "Linear branching brass chandelier featuring 8 handblown frosted opal glass illumination spheres.",
@@ -390,6 +408,7 @@ const products = [
     productName: "Kanso Stoneware Ceramic Vase Trio",
     imgUrl: decorImg01,
     category: "decor",
+    material: "Ceramic Stoneware",
     price: 115,
     shortDesc:
       "Artisanal set of three textured earthenware vases in natural sand, terracotta, and matte charcoal.",
@@ -409,6 +428,7 @@ const products = [
     productName: "Arcadia Asymmetrical Brass Wall Mirror",
     imgUrl: decorImg02,
     category: "decor",
+    material: "Brushed Brass",
     price: 260,
     shortDesc:
       "Pond-inspired organic curved wall mirror with a slender 4mm hand-brushed antique brass rim.",
@@ -428,6 +448,7 @@ const products = [
     productName: "Heirloom Bouclé & Heavy Linen Cushion Suite",
     imgUrl: decorImg03,
     category: "decor",
+    material: "Bouclé & Linen",
     price: 85,
     shortDesc:
       "Set of luxury textured bouclé and washed Belgian linen accent pillows filled with premium down alternative.",
