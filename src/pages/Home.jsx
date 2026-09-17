@@ -69,9 +69,11 @@ function Home() {
       <section className="trending__products">
         <Container>
           <Row>
-            <Col lg="12" className="text-center">
-              <span className="text-uppercase fw-bold text-muted small letter-spacing-1">Living Room Pieces</span>
-              <h2 className="section__title">Sofas & Sectionals</h2>
+            <Col lg="12">
+              <div className="section__header-wrap text-center">
+                <span className="section__subtitle">Living Room Collection</span>
+                <h2 className="section__title">Sofas & Sectionals</h2>
+              </div>
             </Col>
             <ProductsList data={sofaProducts} />
           </Row>
@@ -82,9 +84,11 @@ function Home() {
       <section className="best__sales">
         <Container>
           <Row>
-            <Col lg="12" className="text-center">
-              <span className="text-uppercase fw-bold text-muted small letter-spacing-1">Architectural Surfaces</span>
-              <h2 className="section__title">Dining & Coffee Tables</h2>
+            <Col lg="12">
+              <div className="section__header-wrap text-center">
+                <span className="section__subtitle">Dining & Living Surfaces</span>
+                <h2 className="section__title">Dining & Coffee Tables</h2>
+              </div>
             </Col>
             <ProductsList data={tableProducts} />
           </Row>
@@ -120,9 +124,11 @@ function Home() {
       <section className="new__arrivals">
         <Container>
           <Row>
-            <Col lg="12" className="text-center">
-              <span className="text-uppercase fw-bold text-muted small letter-spacing-1">Sculptural Seating</span>
-              <h2 className="section__title">Lounge & Accent Chairs</h2>
+            <Col lg="12">
+              <div className="section__header-wrap text-center">
+                <span className="section__subtitle">Sculptural Seating</span>
+                <h2 className="section__title">Lounge & Accent Chairs</h2>
+              </div>
             </Col>
             <ProductsList data={chairProducts} />
           </Row>
@@ -133,9 +139,11 @@ function Home() {
       <section className="popular__category">
         <Container>
           <Row>
-            <Col lg="12" className="text-center">
-              <span className="text-uppercase fw-bold text-muted small letter-spacing-1">Ambiance & Details</span>
-              <h2 className="section__title">Lighting & Home Accents</h2>
+            <Col lg="12">
+              <div className="section__header-wrap text-center">
+                <span className="section__subtitle">Ambiance & Fine Details</span>
+                <h2 className="section__title">Lighting & Home Accents</h2>
+              </div>
             </Col>
             <ProductsList data={[...lightingProducts, ...decorProducts]} />
           </Row>

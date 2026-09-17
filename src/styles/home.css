@@ -55,6 +55,35 @@
   padding: 50px 0;
 }
 
+.section__header-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 36px;
+}
+
+.section__subtitle {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.8px;
+  color: #b45309;
+  background: rgba(245, 158, 11, 0.12);
+  padding: 4px 14px;
+  border-radius: 20px;
+  margin-bottom: 10px;
+}
+
+.section__header-wrap .section__title {
+  margin: 0;
+  font-size: 2.1rem;
+  font-weight: 800;
+  color: var(--heading-text-color);
+  letter-spacing: -0.02em;
+}
+
 /* Countdown Banner Harmonization */
 .timer__count {
   background: linear-gradient(135deg, #0a1d37 0%, #152e52 100%);
