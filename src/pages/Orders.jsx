@@ -5,6 +5,7 @@ import { Container, Row, Col } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import useAuth from '../custom-hooks/useAuth';
 import { getUserOrders } from '../services/orderService';
+import InvoiceModal from '../components/Ui/InvoiceModal';
 import '../styles/orders.css';
 
 const Orders = () => {
@@ -12,6 +13,7 @@ const Orders = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
+  const [selectedInvoiceOrder, setSelectedInvoiceOrder] = useState(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -255,7 +257,15 @@ const Orders = () => {
                         {order.shippingAddress?.city}, {order.shippingAddress?.country}
                       </div>
 
-                      <div className="d-flex align-items-center gap-3">
+                      <div className="d-flex align-items-center gap-2 flex-wrap">
+                        <button
+                          type="button"
+                          className="order__invoice-btn"
+                          onClick={() => setSelectedInvoiceOrder(order)}
+                          title="Print Official Atelier Invoice"
+                        >
+                          <i className="ri-printer-line me-1"></i> Print Invoice
+                        </button>
                         <span className="badge bg-light text-dark border px-3 py-2 small">
                           <i className="ri-money-dollar-circle-line text-success me-1"></i>
                           {order.paymentMethod || 'Cash on Delivery'}
@@ -272,6 +282,13 @@ const Orders = () => {
           )}
         </Container>
       </section>
+
+      {/* Official Printable Atelier Invoice Modal */}
+      <InvoiceModal
+        order={selectedInvoiceOrder}
+        isOpen={Boolean(selectedInvoiceOrder)}
+        onClose={() => setSelectedInvoiceOrder(null)}
+      />
     </Helmet>
   );
 };

@@ -273,6 +273,30 @@
   color: var(--primary-color);
 }
 
+.order__invoice-btn {
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  color: var(--primary-color, #0a1d37);
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 6px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.order__invoice-btn:hover {
+  background: var(--primary-color, #0a1d37);
+  color: #ffffff;
+  border-color: var(--primary-color, #0a1d37);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(10, 29, 55, 0.12);
+}
+
 /* Empty Orders State */
 .orders__empty-state {
   text-align: center;

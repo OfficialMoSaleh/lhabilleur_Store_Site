@@ -1,0 +1,123 @@
+/* =========================================================
+   L'HABILLEUR ATELIER - LUXURY CALM TOAST NOTIFICATIONS
+   Designed to be non-intrusive, serene, and harmonized with
+   the dark-navy & warm-gold atelier aesthetic.
+   ========================================================= */
+
+.Toastify__toast-container {
+  width: auto !important;
+  max-width: 420px !important;
+  padding: 16px !important;
+  z-index: 999999 !important;
+}
+
+/* Bottom-right positioning so it NEVER covers header or cart */
+.Toastify__toast-container--bottom-right {
+  bottom: 24px !important;
+  right: 24px !important;
+}
+
+/* Base luxury toast container */
+.Toastify__toast.atelier-luxury-toast {
+  background: rgba(10, 25, 47, 0.94) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  border: 1px solid rgba(248, 175, 59, 0.28) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 14px 35px rgba(0, 0, 0, 0.4), 0 0 18px rgba(248, 175, 59, 0.08) !important;
+  color: #f1f3f7 !important;
+  font-family: inherit !important;
+  font-size: 0.88rem !important;
+  letter-spacing: 0.3px !important;
+  padding: 12px 18px !important;
+  margin-bottom: 10px !important;
+  min-height: 48px !important;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.Toastify__toast.atelier-luxury-toast:hover {
+  transform: translateY(-2px);
+  border-color: rgba(248, 175, 59, 0.45) !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), 0 0 22px rgba(248, 175, 59, 0.15) !important;
+}
+
+/* Toast Body */
+.Toastify__toast.atelier-luxury-toast .Toastify__toast-body {
+  padding: 0 !important;
+  margin: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  font-weight: 500 !important;
+  line-height: 1.4 !important;
+  color: #f0f2f6 !important;
+}
+
+/* Toast Close Button */
+.Toastify__toast.atelier-luxury-toast .Toastify__close-button {
+  color: rgba(255, 255, 255, 0.5) !important;
+  opacity: 0.7 !important;
+  align-self: center !important;
+  padding: 0 0 0 8px !important;
+  font-size: 15px !important;
+  transition: all 0.2s ease !important;
+}
+
+.Toastify__toast.atelier-luxury-toast .Toastify__close-button:hover {
+  color: #f8af3b !important;
+  opacity: 1 !important;
+}
+
+/* Variants subtle accent styling */
+.Toastify__toast--success.atelier-luxury-toast {
+  border-left: 3px solid #2ecc71 !important;
+}
+
+.Toastify__toast--info.atelier-luxury-toast {
+  border-left: 3px solid #f8af3b !important;
+}
+
+.Toastify__toast--warning.atelier-luxury-toast {
+  border-left: 3px solid #e67e22 !important;
+}
+
+.Toastify__toast--error.atelier-luxury-toast {
+  border-left: 3px solid #e74c3c !important;
+}
+
+/* Replace icon colors with soft atelier hues */
+.Toastify__toast--success.atelier-luxury-toast .Toastify__toast-icon svg {
+  fill: #2ecc71 !important;
+}
+.Toastify__toast--info.atelier-luxury-toast .Toastify__toast-icon svg {
+  fill: #f8af3b !important;
+}
+.Toastify__toast--warning.atelier-luxury-toast .Toastify__toast-icon svg {
+  fill: #e67e22 !important;
+}
+.Toastify__toast--error.atelier-luxury-toast .Toastify__toast-icon svg {
+  fill: #e74c3c !important;
+}
+
+/* Progress bar completely hidden for serene calmness */
+.Toastify__progress-bar {
+  display: none !important;
+}
+
+/* Mobile responsive adjustments */
+@media (max-width: 768px) {
+  .Toastify__toast-container {
+    width: 92% !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    bottom: 20px !important;
+    right: auto !important;
+    padding: 0 !important;
+  }
+
+  .Toastify__toast.atelier-luxury-toast {
+    font-size: 0.82rem !important;
+    padding: 10px 14px !important;
+    border-radius: 10px !important;
+  }
+}

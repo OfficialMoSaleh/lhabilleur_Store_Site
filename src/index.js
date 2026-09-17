@@ -9,6 +9,7 @@ import store from "./redux/store";
 import {Provider} from "react-redux";
 import {ToastContainer} from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import "./styles/customToast.css";
 
 const ScrollToTop = () => {
   const { pathname, search } = useLocation();
@@ -45,11 +46,14 @@ root.render(
         <ScrollToTop />
 
         <ToastContainer
-          theme="dark"
-          position="top-right"
-          autoClose={3000}
+          position="bottom-right"
+          autoClose={2200}
+          hideProgressBar={true}
+          newestOnTop={true}
           closeOnClick
           pauseOnHover={false}
+          draggable={false}
+          toastClassName="atelier-luxury-toast"
         />
         <App />
       </Provider>

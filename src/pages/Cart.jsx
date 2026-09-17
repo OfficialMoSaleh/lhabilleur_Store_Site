@@ -9,6 +9,7 @@ import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import unImage from "../assets/images/box_icon.svg";
 import ConfirmModal from "../components/Ui/ConfirmModal";
+import RecentlyViewed from "../components/Ui/RecentlyViewed";
 
 function Cart() {
   const cartItems = useSelector((state) => state.cart.cartItems);
@@ -110,6 +111,9 @@ function Cart() {
               </div>
             </Col>
           </Row>
+
+          {/* Recently Viewed Pieces to complement shopping bag */}
+          <RecentlyViewed title="You Might Also Love (Recently Viewed)" />
         </Container>
       </section>
 
