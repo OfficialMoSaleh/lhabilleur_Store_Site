@@ -104,11 +104,10 @@
   max-width: 82%;
   max-height: 82%;
   object-fit: contain;
-  transition: transform 0.35s ease;
 }
 
 .recently-viewed__card:hover .recently-viewed__thumb {
-  transform: scale(1.05);
+  transform: none;
 }
 
 .recently-viewed__content {
