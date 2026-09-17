@@ -98,12 +98,25 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 10px;
+}
+
+.recently-viewed__thumb-wrap a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  text-decoration: none;
 }
 
 .recently-viewed__thumb {
-  max-width: 82%;
-  max-height: 82%;
+  max-width: 90%;
+  max-height: 90%;
   object-fit: contain;
+  border-radius: 6px;
+  display: block;
+  margin: 0 auto;
 }
 
 .recently-viewed__card:hover .recently-viewed__thumb {
