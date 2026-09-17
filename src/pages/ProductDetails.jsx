@@ -51,7 +51,6 @@ const specDetails = {
 function ProductDetails() {
   const [tab, setTab] = useState("desc");
   const [quantity, setQuantity] = useState(1);
-  const [selectedImg, setSelectedImg] = useState(null);
   
   // Authenticated review states
   const [userRating, setUserRating] = useState(5);
@@ -74,7 +73,6 @@ function ProductDetails() {
   useEffect(() => {
     window.scrollTo(0, 0);
     if (product) {
-      setSelectedImg(product.imgUrl);
       setQuantity(1);
       setReviewText("");
       setUserRating(5);
@@ -243,34 +241,44 @@ function ProductDetails() {
               <div className="product__gallery-wrapper">
                 <div className="product__showcase-main">
                   <span className="product__showcase-badge">ATELIER CRAFT</span>
-                  <img src={selectedImg || imgUrl} alt={productName} />
+                  <img src={imgUrl} alt={productName} />
                 </div>
 
-                {/* Thumbnails Angle Selector */}
-                <div className="product__thumbnails-row">
-                  <div
-                    className={`product__thumb-item ${selectedImg === imgUrl ? 'active' : ''}`}
-                    onClick={() => setSelectedImg(imgUrl)}
-                  >
-                    <img src={imgUrl} alt="Main Angle" />
+                {/* Related Designs in this Category with instant navigation */}
+                {relatedProducts.length > 0 && (
+                  <div className="product__category-designs">
+                    <div className="product__category-designs-header">
+                      <span className="product__category-designs-title">
+                        <i className="ri-layout-grid-line me-1"></i> More {category.toUpperCase()} Designs:
+                      </span>
+                      <span className="text-muted small">Select piece to switch</span>
+                    </div>
+
+                    <div className="product__thumbnails-row">
+                      {/* Current Product */}
+                      <div
+                        className="product__thumb-item active current-piece"
+                        title={`${productName} (Current Piece)`}
+                      >
+                        <img src={imgUrl} alt={productName} />
+                        <span className="thumb-current-indicator">Current</span>
+                      </div>
+
+                      {/* Other Pieces in the Same Category */}
+                      {relatedProducts.slice(0, 3).map((item) => (
+                        <div
+                          key={item.id}
+                          className="product__thumb-item"
+                          onClick={() => navigate(`/shop/${item.id}`)}
+                          title={`Switch to: ${item.productName} ($${item.price})`}
+                        >
+                          <img src={item.imgUrl} alt={item.productName} />
+                          <span className="thumb-price-tag">${item.price}</span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                  {relatedProducts.length > 0 && (
-                    <div
-                      className={`product__thumb-item ${selectedImg === relatedProducts[0].imgUrl ? 'active' : ''}`}
-                      onClick={() => setSelectedImg(relatedProducts[0].imgUrl)}
-                    >
-                      <img src={relatedProducts[0].imgUrl} alt="Detail Angle" />
-                    </div>
-                  )}
-                  {relatedProducts.length > 1 && (
-                    <div
-                      className={`product__thumb-item ${selectedImg === relatedProducts[1].imgUrl ? 'active' : ''}`}
-                      onClick={() => setSelectedImg(relatedProducts[1].imgUrl)}
-                    >
-                      <img src={relatedProducts[1].imgUrl} alt="Perspective Angle" />
-                    </div>
-                  )}
-                </div>
+                )}
               </div>
             </Col>
 
