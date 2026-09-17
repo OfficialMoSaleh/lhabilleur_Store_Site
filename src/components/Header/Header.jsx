@@ -11,6 +11,7 @@ import { auth } from "../../firebase.config";
 import { toast } from "react-toastify";
 import QuickSearchModal from "../Ui/QuickSearchModal";
 import ConfirmModal from "../Ui/ConfirmModal";
+import AnnouncementBar from "./AnnouncementBar";
 
 // 5 Focused links on desktop for calm spacing
 const desktopNavLinks = [
@@ -112,22 +113,8 @@ const Header = () => {
 
   return (
     <>
-      {/* Top Utility Announcement Bar */}
-      <div className="header__topbar">
-        <Container>
-          <div className="header__topbar-content">
-            <div className="header__topbar-left">
-              <i className="ri-truck-line"></i>
-              <span>Complimentary Delivery on Orders Over $150 &bull; 30-Day Trial</span>
-            </div>
-            <div className="header__topbar-right d-none d-md-flex">
-              <span>Concierge: +20 (2) 2123-4567</span>
-              <span className="header__topbar-sep">|</span>
-              <span>English / USD</span>
-            </div>
-          </div>
-        </Container>
-      </div>
+      {/* Dynamic Animated Announcement Bar */}
+      <AnnouncementBar />
 
       {/* Main Navigation Bar */}
       <header className="header" ref={headerRef}>
