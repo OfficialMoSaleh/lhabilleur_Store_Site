@@ -154,6 +154,9 @@ const LogIn = () => {
           role: 'customer',
         };
         await setDoc(userDocRef, userData);
+      } else if (user.photoURL && userData?.photoURL !== user.photoURL) {
+        await setDoc(userDocRef, { photoURL: user.photoURL }, { merge: true });
+        userData = { ...userData, photoURL: user.photoURL };
       }
 
       // Cache user profile in localStorage
@@ -161,7 +164,7 @@ const LogIn = () => {
         uid: user.uid,
         email: user.email,
         displayName: userData?.displayName || user.displayName || user.email?.split('@')[0],
-        photoURL: userData?.photoURL || user.photoURL || null,
+        photoURL: user.photoURL || userData?.photoURL || null,
         role: userData?.role || 'customer',
       };
       localStorage.setItem('cachedAuthProfile', JSON.stringify(profileData));

@@ -116,6 +116,9 @@ const Signup = () => {
         });
         toast.success(`Account created successfully! Welcome ${user.displayName || ''}!`);
       } else {
+        if (user.photoURL && (!userSnap.data()?.photoURL || userSnap.data()?.photoURL !== user.photoURL)) {
+          await setDoc(userDocRef, { photoURL: user.photoURL }, { merge: true });
+        }
         toast.info(`You already have an account! Welcome back, ${user.displayName || ''}!`);
       }
 
@@ -124,7 +127,7 @@ const Signup = () => {
         uid: user.uid,
         email: user.email,
         displayName: user.displayName || user.email?.split('@')[0],
-        photoURL: user.photoURL || null,
+        photoURL: user.photoURL || userSnap.data()?.photoURL || null,
         role: 'customer',
       };
       localStorage.setItem('cachedAuthProfile', JSON.stringify(profileData));

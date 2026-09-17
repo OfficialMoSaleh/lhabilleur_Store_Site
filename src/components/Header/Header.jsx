@@ -39,6 +39,7 @@ const Header = () => {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
 
   const totalQuantity = useSelector((state) => state.cart.totalQuantity);
   const wishlistQuantity = useSelector((state) => state.wishlist.totalQuantity);
@@ -51,6 +52,11 @@ const Header = () => {
     setIsMobileDrawerOpen(false);
     setIsProfileOpen(false);
   }, [location.pathname]);
+
+  // Reset avatar error state whenever currentUser photoURL updates
+  useEffect(() => {
+    setAvatarError(false);
+  }, [currentUser?.photoURL]);
 
   // Lock body scroll when mobile drawer is open
   useEffect(() => {
@@ -198,11 +204,14 @@ const Header = () => {
                       onClick={toggleProfileActions}
                       aria-label="Toggle user profile menu"
                     >
-                      {currentUser.photoURL ? (
+                      {currentUser.photoURL && !avatarError ? (
                         <img
                           src={currentUser.photoURL}
                           alt={displayName}
                           className="profile-picture"
+                          referrerPolicy="no-referrer"
+                          crossOrigin="anonymous"
+                          onError={() => setAvatarError(true)}
                         />
                       ) : (
                         <span className="profile-picture-initial">
@@ -226,8 +235,14 @@ const Header = () => {
                         >
                           <div className="profile__dropdown-header">
                             <div className="profile__dropdown-avatar">
-                              {currentUser.photoURL ? (
-                                <img src={currentUser.photoURL} alt={displayName} />
+                              {currentUser.photoURL && !avatarError ? (
+                                <img
+                                  src={currentUser.photoURL}
+                                  alt={displayName}
+                                  referrerPolicy="no-referrer"
+                                  crossOrigin="anonymous"
+                                  onError={() => setAvatarError(true)}
+                                />
                               ) : (
                                 <span>{userInitial}</span>
                               )}
@@ -470,11 +485,14 @@ const Header = () => {
                 {currentUser ? (
                   <div className="mobile-drawer__user">
                     <div className="d-flex align-items-center gap-2 mb-3">
-                      {currentUser.photoURL ? (
+                      {currentUser.photoURL && !avatarError ? (
                         <img
                           src={currentUser.photoURL}
                           alt={displayName}
                           className="profile-picture"
+                          referrerPolicy="no-referrer"
+                          crossOrigin="anonymous"
+                          onError={() => setAvatarError(true)}
                         />
                       ) : (
                         <span className="profile-picture-initial">{userInitial}</span>
