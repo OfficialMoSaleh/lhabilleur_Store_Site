@@ -246,7 +246,7 @@ function ProductDetails() {
                     alt={productName}
                     width="500"
                     height="380"
-                    fetchPriority="high"
+                    fetchpriority="high"
                     decoding="async"
                   />
                 </div>

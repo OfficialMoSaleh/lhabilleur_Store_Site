@@ -61,7 +61,7 @@ function Home() {
                   alt="L'Habilleur Showcase"
                   width="600"
                   height="380"
-                  fetchPriority="high"
+                  fetchpriority="high"
                   decoding="async"
                 />
               </div>
