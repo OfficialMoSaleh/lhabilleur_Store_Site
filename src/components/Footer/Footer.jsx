@@ -14,8 +14,8 @@ const Footer = () => {
           <Col lg="4" md="6">
             <div className="footer__brand">
               <div className="logo d-flex align-items-center gap-2 mb-3">
-                <img src={logo} alt="L'Habilleur Logo" style={{ width: '1.6rem', height: '1.6rem' }} />
-                <h1 className="text-white fs-4 fw-bold m-0">L'HABILLEUR</h1>
+                <img src={logo} alt="L'Habilleur Logo" width="26" height="26" style={{ width: '1.6rem', height: '1.6rem' }} />
+                <span className="text-white fs-4 fw-bold m-0">L'HABILLEUR</span>
               </div>
               <p className="footer__text">
                 Exclusive atelier offering timeless contemporary furniture and handcrafted home decor created for the discerning lifestyle.

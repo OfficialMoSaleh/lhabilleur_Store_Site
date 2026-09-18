@@ -42,7 +42,7 @@ function Home() {
             <Col lg="6" md="6">
               <div className="hero__content">
                 <p className="hero__subtitle">Curated Furniture Atelier &bull; {year}</p>
-                <h2>Make Your Interior Minimalistic & Timeless</h2>
+                <h1>Make Your Interior Minimalistic & Timeless</h1>
                 <p className="hero__desc">
                   Discover refined furniture and architectural living pieces handcrafted with passionate Scandinavian craftsmanship, sustainable solid oak, and tactile natural textiles.
                 </p>
@@ -56,7 +56,14 @@ function Home() {
 
             <Col lg="6" md="6">
               <div className="hero__img">
-                <img src={heroImg} alt="L'Habilleur Showcase" />
+                <img
+                  src={heroImg}
+                  alt="L'Habilleur Showcase"
+                  width="600"
+                  height="380"
+                  fetchPriority="high"
+                  decoding="async"
+                />
               </div>
             </Col>
           </Row>
@@ -113,7 +120,14 @@ function Home() {
                 </Link>
               </Col>
               <Col lg="6" md="12" className="text-end counter__img">
-                <img src={counterImg} alt="Armchair offer" />
+                <img
+                  src={counterImg}
+                  alt="Armchair offer"
+                  width="450"
+                  height="280"
+                  loading="lazy"
+                  decoding="async"
+                />
               </Col>
             </Row>
           </div>

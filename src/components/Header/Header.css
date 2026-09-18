@@ -272,13 +272,15 @@
   object-fit: contain;
 }
 
-.logo__text h1 {
+.logo__text h1,
+.logo__text .logo__brand-title {
   font-size: 1.25rem;
   font-weight: 800;
   letter-spacing: 0.5px;
   color: var(--primary-color);
   margin: 0;
   line-height: 1.1;
+  display: block;
 }
 
 .logo__text span {
@@ -1194,7 +1196,8 @@
     height: 1.6rem;
   }
 
-  .logo__text h1 {
+  .logo__text h1,
+  .logo__text .logo__brand-title {
     font-size: 1.15rem;
   }
 
@@ -1243,7 +1246,8 @@
     height: 1.45rem;
   }
 
-  .logo__text h1 {
+  .logo__text h1,
+  .logo__text .logo__brand-title {
     font-size: 1.02rem;
   }
 }

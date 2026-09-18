@@ -142,9 +142,9 @@ const Header = () => {
             <div className="nav__wrapper">
               {/* Brand Logo */}
               <NavLink to={"/"} className="logo">
-                <img src={logo} alt="L'Habilleur Logo" />
+                <img src={logo} alt="L'Habilleur Logo" width="28" height="28" />
                 <div className="logo__text">
-                  <h1>L'HABILLEUR</h1>
+                  <span className="logo__brand-title">L'HABILLEUR</span>
                   <span>ATELIER</span>
                 </div>
               </NavLink>
@@ -410,9 +410,9 @@ const Header = () => {
               {/* Drawer Top Bar */}
               <div className="mobile-drawer__header">
                 <div className="logo">
-                  <img src={logo} alt="L'Habilleur Logo" />
+                  <img src={logo} alt="L'Habilleur Logo" width="28" height="28" />
                   <div className="logo__text">
-                    <h1>L'HABILLEUR</h1>
+                    <span className="logo__brand-title">L'HABILLEUR</span>
                     <span>ATELIER</span>
                   </div>
                 </div>

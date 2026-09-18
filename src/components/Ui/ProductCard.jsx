@@ -107,7 +107,10 @@ const ProductCard = ({ item }) => {
                 src={item.imgUrl}
                 alt={item.productName}
                 className="product-img"
+                width="260"
+                height="175"
                 loading="lazy"
+                decoding="async"
               />
             </Link>
 

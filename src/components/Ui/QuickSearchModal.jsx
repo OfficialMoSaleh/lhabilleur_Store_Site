@@ -68,6 +68,7 @@ const QuickSearchModal = ({ isOpen, onClose }) => {
                 type="text"
                 className="quick-search__input"
                 placeholder="Search atelier pieces, sofas, chairs, horology..."
+                aria-label="Search atelier pieces, sofas, chairs, horology"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />

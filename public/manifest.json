@@ -1,6 +1,7 @@
 {
-  "short_name": "React App",
-  "name": "Create React App Sample",
+  "short_name": "L'HABILLEUR",
+  "name": "L'HABILLEUR ATELIER | Luxury Furniture & Living",
+  "description": "Curated luxury furniture, architectural lighting, and bespoke interior living pieces.",
   "icons": [
     {
       "src": "favicon.ico",
@@ -8,8 +9,8 @@
       "type": "image/x-icon"
     }
   ],
-  "start_url": ".",
+  "start_url": "/",
   "display": "standalone",
-  "theme_color": "#000000",
+  "theme_color": "#0a192f",
   "background_color": "#ffffff"
 }

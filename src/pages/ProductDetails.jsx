@@ -241,7 +241,14 @@ function ProductDetails() {
               <div className="product__gallery-wrapper">
                 <div className="product__showcase-main">
                   <span className="product__showcase-badge">ATELIER CRAFT</span>
-                  <img src={imgUrl} alt={productName} />
+                  <img
+                    src={imgUrl}
+                    alt={productName}
+                    width="500"
+                    height="380"
+                    fetchPriority="high"
+                    decoding="async"
+                  />
                 </div>
 
                 {/* Related Designs in this Category with instant navigation */}
@@ -260,7 +267,14 @@ function ProductDetails() {
                         className="product__thumb-item active current-piece"
                         title={`${productName} (Current Piece)`}
                       >
-                        <img src={imgUrl} alt={productName} />
+                        <img
+                          src={imgUrl}
+                          alt={productName}
+                          width="70"
+                          height="70"
+                          loading="lazy"
+                          decoding="async"
+                        />
                         <span className="thumb-current-indicator">Current</span>
                       </div>
 
@@ -272,7 +286,14 @@ function ProductDetails() {
                           onClick={() => navigate(`/shop/${item.id}`)}
                           title={`Switch to: ${item.productName} ($${item.price})`}
                         >
-                          <img src={item.imgUrl} alt={item.productName} />
+                          <img
+                            src={item.imgUrl}
+                            alt={item.productName}
+                            width="70"
+                            height="70"
+                            loading="lazy"
+                            decoding="async"
+                          />
                           <span className="thumb-price-tag">${item.price}</span>
                         </div>
                       ))}

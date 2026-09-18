@@ -164,6 +164,10 @@ const Tr = ({ item, onIncrease, onDecrease, onDeleteClick }) => {
             src={item.imgUrl || unImage}
             alt={item.productName}
             className="cart__item-img"
+            width="65"
+            height="65"
+            loading="lazy"
+            decoding="async"
           />
           <div>
             <div className="cart__item-title">{item.productName}</div>
