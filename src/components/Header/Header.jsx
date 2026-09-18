@@ -71,11 +71,24 @@ const Header = () => {
   }, [isMobileDrawerOpen]);
 
   useEffect(() => {
-    const stickyHeader = () => {
-      if (window.scrollY > 40) {
-        headerRef.current?.classList.add("sticky__header");
-      } else {
-        headerRef.current?.classList.remove("sticky__header");
+    let ticking = false;
+    let isSticky = false;
+
+    const handleScroll = () => {
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          const shouldBeSticky = window.scrollY > 30;
+          if (shouldBeSticky !== isSticky) {
+            isSticky = shouldBeSticky;
+            if (shouldBeSticky) {
+              headerRef.current?.classList.add("sticky__header");
+            } else {
+              headerRef.current?.classList.remove("sticky__header");
+            }
+          }
+          ticking = false;
+        });
+        ticking = true;
       }
     };
 
@@ -88,11 +101,11 @@ const Header = () => {
       }
     };
 
-    window.addEventListener("scroll", stickyHeader);
+    window.addEventListener("scroll", handleScroll, { passive: true });
     document.addEventListener("mousedown", handleClickOutside);
 
     return () => {
-      window.removeEventListener("scroll", stickyHeader);
+      window.removeEventListener("scroll", handleScroll);
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, []);
