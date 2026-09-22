@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Row, Col } from "react-bootstrap";
 import { motion, AnimatePresence } from "framer-motion";
 import { getRecentlyViewed, clearRecentlyViewed } from "../../services/recentlyViewedService";
+import { getProductImg, handleImgError } from "../../utils/imageHelper";
 import "../../styles/recently-viewed.css";
 
 const RecentlyViewed = ({ currentProductId = null, title = "Recently Viewed Pieces" }) => {
@@ -73,7 +74,8 @@ const RecentlyViewed = ({ currentProductId = null, title = "Recently Viewed Piec
                 <div className="recently-viewed__thumb-wrap">
                   <Link to={`/shop/${piece.id}`} aria-label={piece.productName}>
                     <img
-                      src={piece.imgUrl}
+                      src={getProductImg(piece)}
+                      onError={(e) => handleImgError(e, piece)}
                       alt={piece.productName}
                       className="recently-viewed__thumb"
                       loading="lazy"

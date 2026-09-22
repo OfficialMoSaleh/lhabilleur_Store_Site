@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import products from '../../assets/data/products';
+import { getProductImg, handleImgError } from '../../utils/imageHelper';
 
 const QuickSearchModal = ({ isOpen, onClose }) => {
   const [query, setQuery] = useState('');
@@ -127,7 +128,8 @@ const QuickSearchModal = ({ isOpen, onClose }) => {
                         onClick={() => handleSelectProduct(item.id)}
                       >
                         <img
-                          src={item.imgUrl}
+                          src={getProductImg(item)}
+                          onError={(e) => handleImgError(e, item)}
                           alt={item.productName}
                           className="quick-search__thumb"
                         />

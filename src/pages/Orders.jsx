@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import useAuth from '../custom-hooks/useAuth';
 import { getUserOrders } from '../services/orderService';
 import InvoiceModal from '../components/Ui/InvoiceModal';
+import { getProductImg, handleImgError } from '../utils/imageHelper';
 import '../styles/orders.css';
 
 const Orders = () => {
@@ -230,7 +231,8 @@ const Orders = () => {
                         {order.items?.map((item, idx) => (
                           <div key={idx} className="order__item-row">
                             <img
-                              src={item.imgUrl}
+                              src={getProductImg(item)}
+                              onError={(e) => handleImgError(e, item)}
                               alt={item.productName}
                               className="order__item-thumb"
                             />

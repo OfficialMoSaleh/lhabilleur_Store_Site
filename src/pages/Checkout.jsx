@@ -10,6 +10,7 @@ import useAuth from '../custom-hooks/useAuth';
 import { cartActions } from '../redux/slices/cartSlice';
 import { createOrder } from '../services/orderService';
 import ConfirmModal from '../components/Ui/ConfirmModal';
+import { getProductImg, handleImgError } from '../utils/imageHelper';
 
 const Checkout = () => {
   const { currentUser } = useAuth();
@@ -279,7 +280,8 @@ const Checkout = () => {
                     cartItems.map((item) => (
                       <div key={item.id} className="checkout__item-row d-flex align-items-center gap-3 py-2">
                         <img
-                          src={item.imgUrl}
+                          src={getProductImg(item)}
+                          onError={(e) => handleImgError(e, item)}
                           alt={item.productName}
                           className="checkout__item-img rounded"
                         />

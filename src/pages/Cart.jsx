@@ -7,9 +7,9 @@ import { cartActions } from "../redux/slices/cartSlice";
 import { useSelector, useDispatch } from "react-redux";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
-import unImage from "../assets/images/box_icon.svg";
 import ConfirmModal from "../components/Ui/ConfirmModal";
 import RecentlyViewed from "../components/Ui/RecentlyViewed";
+import { getProductImg, handleImgError } from "../utils/imageHelper";
 
 function Cart() {
   const cartItems = useSelector((state) => state.cart.cartItems);
@@ -161,7 +161,8 @@ const Tr = ({ item, onIncrease, onDecrease, onDeleteClick }) => {
       <td>
         <div className="d-flex align-items-center gap-3">
           <img
-            src={item.imgUrl || unImage}
+            src={getProductImg(item)}
+            onError={(e) => handleImgError(e, item)}
             alt={item.productName}
             className="cart__item-img"
             width="65"

@@ -6,6 +6,7 @@ import { wishlistActions } from '../../redux/slices/wishlistSlice';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import useAuth from '../../custom-hooks/useAuth';
+import { getProductImg, handleImgError } from '../../utils/imageHelper';
 
 const QuickViewModal = ({ product, isOpen, onClose }) => {
   const [quantity, setQuantity] = useState(1);
@@ -80,7 +81,11 @@ const QuickViewModal = ({ product, isOpen, onClose }) => {
 
             <div className="quickview__grid">
               <div className="quickview__img-side">
-                <img src={product.imgUrl} alt={product.productName} />
+                <img
+                  src={getProductImg(product)}
+                  onError={(e) => handleImgError(e, product)}
+                  alt={product.productName}
+                />
               </div>
 
               <div className="quickview__info-side">

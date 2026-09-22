@@ -9,6 +9,7 @@ import { cartActions } from '../redux/slices/cartSlice';
 import { toast } from 'react-toastify';
 import useAuth from '../custom-hooks/useAuth';
 import ConfirmModal from '../components/Ui/ConfirmModal';
+import { getProductImg, handleImgError } from '../utils/imageHelper';
 import '../styles/wishlist.css';
 
 const Wishlist = () => {
@@ -93,7 +94,12 @@ const Wishlist = () => {
                       </button>
 
                       <Link to={`/shop/${item.id}`} className="wishlist__card-img-link">
-                        <img src={item.imgUrl} alt={item.productName} className="wishlist__card-img" />
+                        <img
+                          src={getProductImg(item)}
+                          onError={(e) => handleImgError(e, item)}
+                          alt={item.productName}
+                          className="wishlist__card-img"
+                        />
                       </Link>
 
                       <div className="wishlist__card-body">

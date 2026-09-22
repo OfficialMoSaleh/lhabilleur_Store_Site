@@ -9,6 +9,7 @@ import { cartActions } from '../../redux/slices/cartSlice';
 import { wishlistActions } from '../../redux/slices/wishlistSlice';
 import useAuth from '../../custom-hooks/useAuth';
 import QuickViewModal from './QuickViewModal';
+import { getProductImg, handleImgError } from '../../utils/imageHelper';
 
 const materialMap = {
   sofa: 'Kiln-Dried Hardwood & Velvet',
@@ -104,7 +105,8 @@ const ProductCard = ({ item }) => {
           <div className="product__img">
             <Link to={`/shop/${item.id}`} aria-label={item.productName}>
               <img
-                src={item.imgUrl}
+                src={getProductImg(item)}
+                onError={(e) => handleImgError(e, item)}
                 alt={item.productName}
                 className="product-img"
                 width="260"

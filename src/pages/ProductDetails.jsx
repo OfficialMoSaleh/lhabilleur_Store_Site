@@ -14,6 +14,7 @@ import useAuth from "../custom-hooks/useAuth";
 import { fetchProductReviews, addProductReview } from "../services/reviewService";
 import RecentlyViewed from "../components/Ui/RecentlyViewed";
 import { addToRecentlyViewed } from "../services/recentlyViewedService";
+import { getProductImg, handleImgError } from "../utils/imageHelper";
 
 const specDetails = {
   sofa: {
@@ -113,7 +114,6 @@ function ProductDetails() {
   }
 
   const {
-    imgUrl,
     productName,
     price,
     description,
@@ -242,7 +242,8 @@ function ProductDetails() {
                 <div className="product__showcase-main">
                   <span className="product__showcase-badge">ATELIER CRAFT</span>
                   <img
-                    src={imgUrl}
+                    src={getProductImg(product)}
+                    onError={(e) => handleImgError(e, product)}
                     alt={productName}
                     width="500"
                     height="380"
@@ -268,7 +269,8 @@ function ProductDetails() {
                         title={`${productName} (Current Piece)`}
                       >
                         <img
-                          src={imgUrl}
+                          src={getProductImg(product)}
+                          onError={(e) => handleImgError(e, product)}
                           alt={productName}
                           width="70"
                           height="70"
@@ -287,7 +289,8 @@ function ProductDetails() {
                           title={`Switch to: ${item.productName} ($${item.price})`}
                         >
                           <img
-                            src={item.imgUrl}
+                            src={getProductImg(item)}
+                            onError={(e) => handleImgError(e, item)}
                             alt={item.productName}
                             width="70"
                             height="70"

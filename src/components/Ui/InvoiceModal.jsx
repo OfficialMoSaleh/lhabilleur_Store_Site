@@ -1,5 +1,6 @@
 import React, { useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { getProductImg, handleImgError } from "../../utils/imageHelper";
 import "../../styles/invoice.css";
 
 const InvoiceModal = ({ order, isOpen, onClose }) => {
@@ -383,13 +384,12 @@ const InvoiceModal = ({ order, isOpen, onClose }) => {
                   <tr key={idx}>
                     <td>
                       <div className="invoice__item-info">
-                        {item.imgUrl && (
-                          <img
-                            src={item.imgUrl}
-                            alt={item.productName}
-                            className="invoice__item-thumb"
-                          />
-                        )}
+                        <img
+                          src={getProductImg(item)}
+                          onError={(e) => handleImgError(e, item)}
+                          alt={item.productName}
+                          className="invoice__item-thumb"
+                        />
                         <div>
                           <strong>{item.productName}</strong>
                           <div className="text-muted small">
