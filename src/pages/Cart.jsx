@@ -116,6 +116,19 @@ function Cart() {
                   <span>${totalAmount}</span>
                 </div>
 
+                {/* VIP Privilege Voucher Teaser */}
+                <div className="p-2 rounded mt-3 mb-2" style={{ background: 'rgba(212, 175, 55, 0.08)', border: '1px dashed rgba(212, 175, 55, 0.4)' }}>
+                  <div className="d-flex align-items-center gap-2">
+                    <i className="ri-coupon-3-line text-warning fs-5"></i>
+                    <div>
+                      <div className="small fw-bold text-dark">VIP Privilege Codes Available</div>
+                      <div className="text-muted" style={{ fontSize: '0.74rem' }}>
+                        Apply <strong>ATELIER10</strong> or <strong>LUXURY50</strong> at checkout for bespoke savings.
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
                 <p className="text-muted small mt-2 mb-0">
                   Taxes, shipping addresses and payment confirmation are finalized securely at checkout.
                 </p>

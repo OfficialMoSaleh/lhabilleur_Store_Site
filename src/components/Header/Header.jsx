@@ -129,6 +129,9 @@ const Header = () => {
 
   const displayName = currentUser?.displayName || currentUser?.email?.split("@")[0] || "Member";
   const userInitial = displayName.charAt(0).toUpperCase();
+  const isAdmin =
+    currentUser?.email?.toLowerCase() === 'admin@saleh.com' ||
+    currentUser?.role === 'admin';
 
   return (
     <>
@@ -272,6 +275,53 @@ const Header = () => {
                           <div className="profile__dropdown-divider"></div>
 
                           <ul className="profile__dropdown-list">
+                            {isAdmin && (
+                              <li>
+                                <Link
+                                  to="/admin"
+                                  className="profile__dropdown-link"
+                                  style={{
+                                    background: 'linear-gradient(135deg, rgba(212, 175, 55, 0.18), rgba(212, 175, 55, 0.05))',
+                                    border: '1px solid rgba(212, 175, 55, 0.4)',
+                                    borderRadius: '10px',
+                                    marginBottom: '8px',
+                                  }}
+                                  onClick={() => setIsProfileOpen(false)}
+                                >
+                                  <div
+                                    className="profile__dropdown-icon"
+                                    style={{
+                                      background: '#d4af37',
+                                      color: '#070e1b',
+                                      fontWeight: 'bold',
+                                    }}
+                                  >
+                                    <i className="ri-shield-flash-line"></i>
+                                  </div>
+                                  <div className="profile__dropdown-text">
+                                    <span style={{ color: '#d4af37', fontWeight: '800' }}>Command Center</span>
+                                    <small style={{ color: '#c59b27', fontWeight: '600' }}>Atelier Admin Mode</small>
+                                  </div>
+                                </Link>
+                              </li>
+                            )}
+
+                            <li>
+                              <Link
+                                to="/profile"
+                                className="profile__dropdown-link"
+                                onClick={() => setIsProfileOpen(false)}
+                              >
+                                <div className="profile__dropdown-icon">
+                                  <i className="ri-user-settings-line"></i>
+                                </div>
+                                <div className="profile__dropdown-text">
+                                  <span>My Profile</span>
+                                  <small>Account, address & security</small>
+                                </div>
+                              </Link>
+                            </li>
+
                             <li>
                               <Link
                                 to="/orders"
@@ -481,6 +531,17 @@ const Header = () => {
                   </Link>
 
                   <Link
+                    to="/profile"
+                    className="mobile-drawer__quick-item"
+                    onClick={() => setIsMobileDrawerOpen(false)}
+                  >
+                    <div className="d-flex align-items-center gap-2">
+                      <i className="ri-user-settings-line"></i>
+                      <span>My Profile</span>
+                    </div>
+                  </Link>
+
+                  <Link
                     to="/orders"
                     className="mobile-drawer__quick-item"
                     onClick={() => setIsMobileDrawerOpen(false)}
@@ -490,6 +551,25 @@ const Header = () => {
                       <span>My Orders</span>
                     </div>
                   </Link>
+
+                  {isAdmin && (
+                    <Link
+                      to="/admin"
+                      className="mobile-drawer__quick-item"
+                      style={{
+                        background: 'rgba(212, 175, 55, 0.15)',
+                        border: '1px solid var(--admin-gold)',
+                        color: 'var(--admin-gold)',
+                        fontWeight: 'bold',
+                      }}
+                      onClick={() => setIsMobileDrawerOpen(false)}
+                    >
+                      <div className="d-flex align-items-center gap-2">
+                        <i className="ri-shield-flash-line"></i>
+                        <span>Atelier Command Center</span>
+                      </div>
+                    </Link>
+                  )}
                 </div>
               </div>
 

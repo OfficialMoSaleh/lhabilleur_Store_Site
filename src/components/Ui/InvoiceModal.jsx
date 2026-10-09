@@ -413,8 +413,16 @@ const InvoiceModal = ({ order, isOpen, onClose }) => {
               <div className="invoice__summary-card">
                 <div className="invoice__calc-row">
                   <span>Subtotal:</span>
-                  <span>${order.totalAmount}</span>
+                  <span>
+                    ${(order.items || []).reduce((acc, i) => acc + (Number(i.price || 0) * Number(i.quantity || 1)), 0) || order.totalAmount}
+                  </span>
                 </div>
+                {order.discountAmount > 0 && (
+                  <div className="invoice__calc-row" style={{ color: '#b45309', fontWeight: 600 }}>
+                    <span>Privilege Voucher ({order.couponCode || 'PROMO'}):</span>
+                    <span>-${order.discountAmount}</span>
+                  </div>
+                )}
                 <div className="invoice__calc-row">
                   <span>White-Glove Delivery:</span>
                   <span className="text-success fw-bold">FREE</span>

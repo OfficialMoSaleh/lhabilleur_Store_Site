@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import Helmet from "../components/Helmet/Helmet";
-import products from "../assets/data/products";
+import { subscribeToProducts } from "../services/productService";
 import "../styles/home.css";
 import { Container, Row, Col } from "react-bootstrap";
 import heroImg from "../assets/images/hero-img.png";
@@ -20,17 +20,21 @@ function Home() {
   const year = new Date().getFullYear();
 
   useEffect(() => {
-    const sofas = products.filter((item) => item.category === "sofa");
-    const chairs = products.filter((item) => item.category === "chair");
-    const tables = products.filter((item) => item.category === "table");
-    const lighting = products.filter((item) => item.category === "lighting");
-    const decor = products.filter((item) => item.category === "decor");
+    const unsubscribe = subscribeToProducts((latest) => {
+      const sofas = latest.filter((item) => item.category === "sofa");
+      const chairs = latest.filter((item) => item.category === "chair");
+      const tables = latest.filter((item) => item.category === "table");
+      const lighting = latest.filter((item) => item.category === "lighting");
+      const decor = latest.filter((item) => item.category === "decor");
 
-    setSofaProducts(sofas);
-    setChairProducts(chairs);
-    setTableProducts(tables);
-    setLightingProducts(lighting);
-    setDecorProducts(decor);
+      setSofaProducts(sofas);
+      setChairProducts(chairs);
+      setTableProducts(tables);
+      setLightingProducts(lighting);
+      setDecorProducts(decor);
+    });
+
+    return () => unsubscribe();
   }, []);
 
   return (

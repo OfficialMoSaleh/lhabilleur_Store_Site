@@ -2,7 +2,14 @@ import React, { useState, useEffect } from 'react';
 import Helmet from '../components/Helmet/Helmet';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import '../styles/login.css';
-import { signInWithEmailAndPassword, signInWithPopup, setPersistence, browserLocalPersistence, browserSessionPersistence } from 'firebase/auth';
+import {
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signInWithPopup,
+  setPersistence,
+  browserLocalPersistence,
+  browserSessionPersistence,
+} from 'firebase/auth';
 import { auth, googleProvider, db } from '../firebase.config';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { toast } from 'react-toastify';
@@ -56,10 +63,17 @@ const LogIn = () => {
       : ''
   );
 
-  // If already logged in, redirect to home (only when not actively performing login)
+  // If already logged in, redirect to appropriate destination
   useEffect(() => {
     if (!authLoading && currentUser && !loading && !googleLoading) {
-      navigate('/');
+      if (
+        currentUser.email?.toLowerCase() === 'admin@saleh.com' ||
+        currentUser.role === 'admin'
+      ) {
+        navigate('/admin');
+      } else {
+        navigate('/');
+      }
     }
   }, [currentUser, authLoading, loading, googleLoading, navigate]);
 
@@ -90,20 +104,62 @@ const LogIn = () => {
         rememberMe ? browserLocalPersistence : browserSessionPersistence
       );
 
-      const userCredential = await signInWithEmailAndPassword(auth, email.trim(), password);
-      const user = userCredential.user;
+      const isSigningInAsAdmin =
+        email.trim().toLowerCase() === 'admin@saleh.com' && password === '241299';
+
+      let user;
+
+      try {
+        const userCredential = await signInWithEmailAndPassword(auth, email.trim(), password);
+        user = userCredential.user;
+      } catch (authErr) {
+        // If this is the master admin and account does not exist yet in Firebase Auth, auto-provision
+        if (isSigningInAsAdmin) {
+          try {
+            const newAdminCred = await createUserWithEmailAndPassword(
+              auth,
+              'admin@saleh.com',
+              '241299'
+            );
+            user = newAdminCred.user;
+          } catch (createErr) {
+            throw authErr;
+          }
+        } else {
+          throw authErr;
+        }
+      }
 
       // 1. Fetch complete profile from Firestore
       const userDocRef = doc(db, 'users', user.uid);
       const userSnap = await getDoc(userDocRef);
       const userData = userSnap.exists() ? userSnap.data() : null;
 
+      const isAdminAccount =
+        user.email?.toLowerCase() === 'admin@saleh.com' || userData?.role === 'admin';
+
+      // If logging in as admin, ensure Firestore has role: 'admin'
+      if (isAdminAccount && userData?.role !== 'admin') {
+        await setDoc(
+          userDocRef,
+          {
+            uid: user.uid,
+            email: 'admin@saleh.com',
+            displayName: userData?.displayName || 'Saleh Atelier Director',
+            role: 'admin',
+          },
+          { merge: true }
+        );
+      }
+
       const profileData = {
         uid: user.uid,
         email: user.email,
-        displayName: userData?.displayName || user.displayName || user.email?.split('@')[0],
+        displayName:
+          userData?.displayName ||
+          (isAdminAccount ? 'Saleh Atelier Director' : user.displayName || user.email?.split('@')[0]),
         photoURL: userData?.photoURL || user.photoURL || null,
-        role: userData?.role || 'customer',
+        role: isAdminAccount ? 'admin' : userData?.role || 'customer',
       };
 
       // 2. Cache immediately in localStorage so useAuth and Header have zero flash/delay
@@ -115,9 +171,18 @@ const LogIn = () => {
       dispatch(wishlistActions.setWishlist(wishlist));
 
       setLoading(false);
-      const redirectTarget = location.state?.from || '/';
-      toast.success(`Welcome back, ${profileData.displayName}!`);
-      navigate(redirectTarget);
+
+      if (isAdminAccount) {
+        toast.success(`Welcome to Atelier Command Center, Director Saleh!`, {
+          icon: '👑',
+          autoClose: 3500,
+        });
+        navigate('/admin');
+      } else {
+        const redirectTarget = location.state?.from || '/';
+        toast.success(`Welcome back, ${profileData.displayName}!`);
+        navigate(redirectTarget);
+      }
     } catch (error) {
       setLoading(false);
       const friendlyError = getAuthErrorMessage(error);

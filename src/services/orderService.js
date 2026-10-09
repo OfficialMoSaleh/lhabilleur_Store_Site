@@ -1,4 +1,4 @@
-import { collection, addDoc, query, where, getDocs, orderBy, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, query, where, getDocs, orderBy, serverTimestamp, doc, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase.config';
 
 /**
@@ -24,7 +24,9 @@ export const createOrder = async ({
   cartItems,
   totalAmount,
   totalQty,
-  paymentMethod = 'Cash on Delivery'
+  paymentMethod = 'Cash on Delivery',
+  couponCode = null,
+  discountAmount = 0,
 }) => {
   const orderNumber = generateOrderNumber();
   const orderData = {
@@ -44,6 +46,8 @@ export const createOrder = async ({
     })),
     totalAmount,
     totalQty,
+    couponCode: couponCode || null,
+    discountAmount: Number(discountAmount) || 0,
     status: 'Pending', // Pending -> Processing -> Shipped -> Delivered
     paymentMethod,
     createdAt: new Date().toISOString(),
@@ -87,6 +91,23 @@ export const getUserOrders = async (userId) => {
       });
       return orders.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
     }
+    throw error;
+  }
+};
+
+/**
+ * Cancels a user's pending order
+ */
+export const cancelUserOrder = async (orderId) => {
+  try {
+    const orderDocRef = doc(db, 'orders', orderId);
+    await updateDoc(orderDocRef, {
+      status: 'Cancelled',
+      cancelledAt: new Date().toISOString(),
+    });
+    return true;
+  } catch (error) {
+    console.error('Error cancelling order:', error);
     throw error;
   }
 };

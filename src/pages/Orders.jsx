@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import useAuth from '../custom-hooks/useAuth';
 import { getUserOrders } from '../services/orderService';
 import InvoiceModal from '../components/Ui/InvoiceModal';
+import OrderTracker from '../components/Ui/OrderTracker';
 import { getProductImg, handleImgError } from '../utils/imageHelper';
 import '../styles/orders.css';
 
@@ -225,6 +226,16 @@ const Orders = () => {
                       </div>
                     </div>
 
+                    {/* Multi-Stage Visual Order Tracker */}
+                    <OrderTracker
+                      status={order.status}
+                      trackingInfo={{
+                        courierName: order.courierName,
+                        trackingNumber: order.trackingNumber,
+                      }}
+                      createdAt={order.createdAt}
+                    />
+
                     {/* Card Body: Items List */}
                     <div className="order__card-body">
                       <div className="order__items-grid">
@@ -268,6 +279,7 @@ const Orders = () => {
                         >
                           <i className="ri-printer-line me-1"></i> Print Invoice
                         </button>
+
                         <span className="badge bg-light text-dark border px-3 py-2 small">
                           <i className="ri-money-dollar-circle-line text-success me-1"></i>
                           {order.paymentMethod || 'Cash on Delivery'}

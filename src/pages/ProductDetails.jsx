@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Container, Row, Col } from "react-bootstrap";
 import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
-import products from "../assets/data/products";
+import { subscribeToProducts, getInitialProducts, getProductById } from "../services/productService";
 import Helmet from "../components/Helmet/Helmet";
 import CommonSection from "../components/Ui/CommonSection";
 import "../styles/product-details.css";
@@ -15,6 +15,7 @@ import { fetchProductReviews, addProductReview } from "../services/reviewService
 import RecentlyViewed from "../components/Ui/RecentlyViewed";
 import { addToRecentlyViewed } from "../services/recentlyViewedService";
 import { getProductImg, handleImgError } from "../utils/imageHelper";
+import SizeGuideModal from "../components/Ui/SizeGuideModal";
 
 const specDetails = {
   sofa: {
@@ -52,6 +53,7 @@ const specDetails = {
 function ProductDetails() {
   const [tab, setTab] = useState("desc");
   const [quantity, setQuantity] = useState(1);
+  const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
   
   // Authenticated review states
   const [userRating, setUserRating] = useState(5);
@@ -64,7 +66,27 @@ function ProductDetails() {
   const { currentUser } = useAuth();
 
   const { id } = useParams();
-  const product = products.find((item) => item.id === id);
+  const [allProducts, setAllProducts] = useState(getInitialProducts);
+  const [asyncProduct, setAsyncProduct] = useState(null);
+
+  useEffect(() => {
+    const unsubscribe = subscribeToProducts((latest) => {
+      setAllProducts(latest);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    // If product not found in current cached products list, fetch it by ID directly
+    const found = allProducts.find((item) => item.id === id);
+    if (!found) {
+      getProductById(id).then((p) => {
+        if (p) setAsyncProduct(p);
+      });
+    }
+  }, [id, allProducts]);
+
+  const product = allProducts.find((item) => item.id === id) || asyncProduct;
 
   const [reviewsList, setReviewsList] = useState(product ? product.reviews || [] : []);
 
@@ -135,14 +157,22 @@ function ProductDetails() {
     delivery: 'Complimentary Express Courier',
   };
 
-  const relatedProducts = products.filter(
+  const relatedProducts = allProducts.filter(
     (item) => item.category === category && item.id !== product.id
   ).slice(0, 4);
 
   const originalPrice = Math.round(price * 1.25);
   const installmentAmount = (price / 4).toFixed(2);
 
+  const stockCount = product.stockQuantity !== undefined ? Number(product.stockQuantity) : product.stock !== undefined ? Number(product.stock) : 14;
+  const isOutOfStock = product.inStock === false || stockCount <= 0;
+
   const handleAddToCart = () => {
+    if (isOutOfStock) {
+      toast.warning('This piece is currently fully committed / out of stock.');
+      return;
+    }
+
     if (!currentUser) {
       toast.info('Please sign in to add items to your cart & sync your profile');
       navigate('/login', { state: { from: location.pathname } });
@@ -315,8 +345,28 @@ function ProductDetails() {
                 {/* Stock Indicator & Rating */}
                 <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
                   <div className="product__stock-indicator">
-                    <span className="product__pulse-dot"></span>
-                    <span>In Stock &bull; Ready to Dispatch in 24 Hours</span>
+                    <span
+                      className="product__pulse-dot"
+                      style={{
+                        background: isOutOfStock
+                          ? '#ef4444'
+                          : stockCount <= 5
+                          ? '#f59e0b'
+                          : '#10b981',
+                        boxShadow: isOutOfStock
+                          ? '0 0 8px rgba(239, 68, 68, 0.7)'
+                          : stockCount <= 5
+                          ? '0 0 8px rgba(245, 158, 11, 0.7)'
+                          : '0 0 8px rgba(16, 185, 129, 0.7)',
+                      }}
+                    ></span>
+                    <span style={{ color: isOutOfStock ? '#f87171' : stockCount <= 5 ? '#fbbf24' : '#cbd5e1' }}>
+                      {isOutOfStock
+                        ? 'Out of Stock • Commission on Hold'
+                        : stockCount <= 5
+                        ? `Limited Stock • Only ${stockCount} pieces left in Atelier`
+                        : `In Stock • ${stockCount} pieces ready for white-glove dispatch`}
+                    </span>
                   </div>
 
                   <div className="product__rating-summary">
@@ -353,21 +403,23 @@ function ProductDetails() {
                 {/* Short Description */}
                 <p className="product__description-snippet">{shortDesc}</p>
 
-                {/* Interactive Purchase Controls ("دسمة") */}
+                {/* Interactive Purchase Controls */}
                 <div className="product__cta-box">
                   <div className="product__cta-row">
                     <div className="product__qty-stepper">
                       <button
                         type="button"
                         onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                        disabled={isOutOfStock}
                         aria-label="Decrease quantity"
                       >
                         <i className="ri-subtract-line"></i>
                       </button>
-                      <span>{quantity}</span>
+                      <span>{isOutOfStock ? 0 : quantity}</span>
                       <button
                         type="button"
-                        onClick={() => setQuantity((q) => q + 1)}
+                        onClick={() => setQuantity((q) => Math.min(stockCount, q + 1))}
+                        disabled={isOutOfStock || quantity >= stockCount}
                         aria-label="Increase quantity"
                       >
                         <i className="ri-add-line"></i>
@@ -376,10 +428,12 @@ function ProductDetails() {
 
                     <button
                       type="button"
-                      className="product__add-bag-btn"
+                      className={`product__add-bag-btn ${isOutOfStock ? 'disabled opacity-50' : ''}`}
                       onClick={handleAddToCart}
+                      disabled={isOutOfStock}
                     >
-                      <i className="ri-shopping-bag-line"></i> Add to Bag (${price * quantity})
+                      <i className="ri-shopping-bag-line"></i>{' '}
+                      {isOutOfStock ? 'Fully Committed' : `Add to Bag ($${price * quantity})`}
                     </button>
 
                     <button
@@ -395,14 +449,19 @@ function ProductDetails() {
 
                   <button
                     type="button"
-                    className="product__buy-now-btn"
+                    className={`product__buy-now-btn ${isOutOfStock ? 'disabled opacity-50' : ''}`}
                     onClick={handleBuyNow}
+                    disabled={isOutOfStock}
                   >
-                    Buy Now with Instant Checkout <i className="ri-arrow-right-line ms-1"></i>
+                    {isOutOfStock ? 'Piece Out of Stock' : (
+                      <>
+                        Buy Now with Instant Checkout <i className="ri-arrow-right-line ms-1"></i>
+                      </>
+                    )}
                   </button>
                 </div>
 
-                {/* Key Technical Specifications Grid ("دسمة") */}
+                {/* Key Technical Specifications Grid */}
                 <div className="product__specs-grid">
                   <div className="product__spec-card">
                     <div className="product__spec-icon">
@@ -443,6 +502,18 @@ function ProductDetails() {
                       <span className="product__spec-value">{specs.delivery}</span>
                     </div>
                   </div>
+                </div>
+
+                {/* Size & Dimensions Guide Button */}
+                <div className="mb-4">
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline-dark d-inline-flex align-items-center gap-2 px-3 py-2 rounded-pill fw-semibold shadow-sm"
+                    onClick={() => setIsSizeGuideOpen(true)}
+                  >
+                    <i className="ri-ruler-2-line text-warning fs-5"></i>
+                    <span>View Architectural Dimensions &amp; Doorway Space Guide</span>
+                  </button>
                 </div>
 
                 {/* 4 Trust & Assurance Value Cards */}
@@ -688,6 +759,13 @@ function ProductDetails() {
           </Row>
         </Container>
       </section>
+
+      {/* Architectural Dimensions & Space Guide Modal */}
+      <SizeGuideModal
+        isOpen={isSizeGuideOpen}
+        onClose={() => setIsSizeGuideOpen(false)}
+        product={product}
+      />
     </Helmet>
   );
 }

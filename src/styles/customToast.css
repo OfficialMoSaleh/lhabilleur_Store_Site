@@ -99,9 +99,27 @@
   fill: #e74c3c !important;
 }
 
-/* Progress bar completely hidden for serene calmness */
+/* Sleek luxury countdown progress bar */
 .Toastify__progress-bar {
-  display: none !important;
+  background: linear-gradient(90deg, #d4af37, #f59e0b) !important;
+  height: 3px !important;
+  opacity: 0.85 !important;
+}
+
+.Toastify__progress-bar--success {
+  background: #10b981 !important;
+}
+
+.Toastify__progress-bar--info {
+  background: #d4af37 !important;
+}
+
+.Toastify__progress-bar--warning {
+  background: #f59e0b !important;
+}
+
+.Toastify__progress-bar--error {
+  background: #ef4444 !important;
 }
 
 /* Mobile responsive adjustments */

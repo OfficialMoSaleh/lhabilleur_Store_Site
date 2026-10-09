@@ -1,0 +1,187 @@
+/* ==========================================================================
+   L'HABILLEUR - ARCHITECTURAL SIZE & DIMENSIONS GUIDE MODAL
+   ========================================================================== */
+
+.size-guide-modal__backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(7, 14, 27, 0.85);
+  backdrop-filter: blur(8px);
+  z-index: 1050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  animation: fadeIn 0.25s ease-out;
+}
+
+.size-guide-modal__dialog {
+  background: #ffffff;
+  border-radius: 20px;
+  width: 100%;
+  max-width: 640px;
+  overflow: hidden;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(212, 175, 55, 0.3);
+  animation: modalSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes modalSlideUp {
+  from { transform: translateY(20px) scale(0.97); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+.size-guide-modal__header {
+  background: linear-gradient(135deg, #070e1b 0%, #0e1c33 100%);
+  color: #ffffff;
+  padding: 24px 28px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  position: relative;
+  border-bottom: 2px solid #d4af37;
+}
+
+.size-guide-modal__kicker {
+  display: block;
+  font-size: 0.68rem;
+  letter-spacing: 2px;
+  color: #d4af37;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.size-guide-modal__title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.size-guide-modal__title i {
+  color: #d4af37;
+}
+
+.size-guide-modal__piece-name {
+  margin: 4px 0 0 0;
+  font-size: 0.85rem;
+  color: #cbd5e1;
+}
+
+.size-guide-modal__close-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 1.2rem;
+}
+
+.size-guide-modal__close-btn:hover {
+  background: rgba(212, 175, 55, 0.3);
+  color: #d4af37;
+  transform: rotate(90deg);
+}
+
+.size-guide-modal__body {
+  padding: 26px 28px;
+}
+
+.size-guide-modal__unit-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 0.85rem;
+  color: #475569;
+  font-weight: 600;
+}
+
+.size-guide-modal__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.size-guide-modal__cell {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 16px;
+  text-align: center;
+  transition: border-color 0.2s;
+}
+
+.size-guide-modal__cell:hover {
+  border-color: #d4af37;
+  background: #fefdf8;
+}
+
+.size-guide-modal__cell-label {
+  display: block;
+  font-size: 0.75rem;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 4px;
+}
+
+.size-guide-modal__cell-val {
+  font-size: 1.05rem;
+  color: #070e1b;
+  font-weight: 700;
+}
+
+.size-guide-modal__doorway-card {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 14px;
+  padding: 16px 20px;
+  margin-bottom: 18px;
+}
+
+.size-guide-modal__doorway-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: #dcfce7;
+  color: #16a34a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  flex-shrink: 0;
+}
+
+.size-guide-modal__custom-cta {
+  background: #fafaf9;
+  border: 1px dashed #d6d3d1;
+  border-radius: 14px;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+@media (max-width: 576px) {
+  .size-guide-modal__grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .size-guide-modal__custom-cta {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

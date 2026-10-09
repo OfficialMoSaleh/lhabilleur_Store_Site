@@ -29,9 +29,17 @@ const ProductCard = ({ item }) => {
   const wishlistItems = useSelector((state) => state.wishlist.wishlistItems);
   const isWishlisted = wishlistItems.some((w) => w.id === item.id);
 
+  const stockCount = item.stockQuantity !== undefined ? item.stockQuantity : item.stock !== undefined ? item.stock : 14;
+  const isOutOfStock = item.inStock === false || stockCount <= 0;
+
   const addToCart = (e) => {
     e.preventDefault();
     e.stopPropagation();
+
+    if (isOutOfStock) {
+      toast.warning('This piece is currently fully committed / out of stock.');
+      return;
+    }
 
     if (!currentUser) {
       toast.info('Please sign in to save your bag and pieces to your account.', {
@@ -141,7 +149,22 @@ const ProductCard = ({ item }) => {
               <Link to={`/shop/${item.id}`}>{item.productName}</Link>
             </h3>
 
-            <span className="product__material-spec">{materialTag}</span>
+            <div className="d-flex align-items-center justify-content-between mt-1 mb-2">
+              <span className="product__material-spec">{materialTag}</span>
+              {isOutOfStock ? (
+                <span className="badge bg-danger" style={{ fontSize: '0.68rem', padding: '2px 6px' }}>
+                  Out of Stock
+                </span>
+              ) : stockCount <= 5 ? (
+                <span className="badge bg-warning text-dark" style={{ fontSize: '0.68rem', padding: '2px 6px' }}>
+                  Only {stockCount} left
+                </span>
+              ) : (
+                <span className="text-muted" style={{ fontSize: '0.72rem' }}>
+                  {stockCount} in stock
+                </span>
+              )}
+            </div>
           </div>
 
           {/* Price & Add to Cart Footer */}
@@ -154,12 +177,12 @@ const ProductCard = ({ item }) => {
             <motion.button
               whileTap={{ scale: 0.9 }}
               onClick={addToCart}
-              className="product__add-btn"
-              title="Add to Shopping Bag"
+              className={`product__add-btn ${isOutOfStock ? 'disabled opacity-50' : ''}`}
+              title={isOutOfStock ? 'Piece is currently out of stock' : 'Add to Shopping Bag'}
               type="button"
               aria-label="Add to cart"
             >
-              <i className="ri-shopping-bag-line"></i>
+              <i className={isOutOfStock ? 'ri-close-line' : 'ri-shopping-bag-line'}></i>
             </motion.button>
           </div>
         </div>

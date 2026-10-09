@@ -15,6 +15,9 @@ import Signup from "../pages/Signup";
 import ForgotPassword from "../pages/ForgotPassword";
 import NotFound from "../pages/NotFound";
 import ProtectedRoute from "../components/Ui/ProtectedRoute";
+import AdminRoute from "../components/Ui/AdminRoute";
+import AdminDashboard from "../pages/AdminDashboard";
+import Profile from "../pages/Profile";
 
 const Routers = () => {
   return (
@@ -37,6 +40,14 @@ const Routers = () => {
       
       {/* Protected Customer Routes */}
       <Route
+        path="profile"
+        element={
+          <ProtectedRoute>
+            <Profile />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="checkout"
         element={
           <ProtectedRoute>
@@ -50,6 +61,16 @@ const Routers = () => {
           <ProtectedRoute>
             <Orders />
           </ProtectedRoute>
+        }
+      />
+      
+      {/* Protected Atelier Administrator Route */}
+      <Route
+        path="admin"
+        element={
+          <AdminRoute>
+            <AdminDashboard />
+          </AdminRoute>
         }
       />
     </Routes>

@@ -9,8 +9,12 @@ import { useNavigate, Link } from 'react-router-dom';
 import useAuth from '../custom-hooks/useAuth';
 import { cartActions } from '../redux/slices/cartSlice';
 import { createOrder } from '../services/orderService';
+import { validateCoupon } from '../services/couponService';
 import ConfirmModal from '../components/Ui/ConfirmModal';
 import { getProductImg, handleImgError } from '../utils/imageHelper';
+
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '../firebase.config';
 
 const Checkout = () => {
   const { currentUser } = useAuth();
@@ -22,6 +26,45 @@ const Checkout = () => {
 
   const [loading, setLoading] = useState(false);
   const [isOrderConfirmOpen, setIsOrderConfirmOpen] = useState(false);
+
+  // VIP Promo Voucher State
+  const [couponCodeInput, setCouponCodeInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [discountAmount, setDiscountAmount] = useState(0);
+  const [couponLoading, setCouponLoading] = useState(false);
+
+  const finalDueAmount = Math.max(0, totalAmount - discountAmount);
+
+  const handleApplyCoupon = async (e) => {
+    if (e) e.preventDefault();
+    if (!couponCodeInput.trim()) {
+      toast.warning('Please enter a voucher code');
+      return;
+    }
+    setCouponLoading(true);
+    try {
+      const res = await validateCoupon(couponCodeInput, totalAmount);
+      if (res.valid) {
+        setAppliedCoupon(res.coupon);
+        setDiscountAmount(res.discountAmount);
+        toast.success(res.message);
+      } else {
+        toast.error(res.message);
+      }
+    } catch (err) {
+      toast.error('Failed to validate voucher');
+    } finally {
+      setCouponLoading(false);
+    }
+  };
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null);
+    setDiscountAmount(0);
+    setCouponCodeInput('');
+    toast.info('Voucher privilege removed');
+  };
+
   const [formData, setFormData] = useState(() => {
     const savedFormData = localStorage.getItem('checkoutFormData');
     return savedFormData
@@ -39,7 +82,7 @@ const Checkout = () => {
 
   const { name, email, phoneNumber, address, city, postalCode, country } = formData;
 
-  // Auto-fill user name and email from authenticated profile
+  // Auto-fill user name, email, saved address and phone number from profile
   useEffect(() => {
     if (currentUser) {
       setFormData((prev) => ({
@@ -47,6 +90,28 @@ const Checkout = () => {
         name: prev.name || currentUser.displayName || '',
         email: prev.email || currentUser.email || '',
       }));
+
+      // If address or phone are missing, pull from Firestore user profile
+      const fetchSavedProfile = async () => {
+        try {
+          const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
+          if (userDoc.exists()) {
+            const data = userDoc.data();
+            setFormData((prev) => ({
+              ...prev,
+              phoneNumber: prev.phoneNumber || data.phoneNumber || '',
+              address: prev.address || data.address || '',
+              city: prev.city || data.city || '',
+              postalCode: prev.postalCode || data.postalCode || '',
+              country: prev.country || data.country || 'Egypt',
+            }));
+          }
+        } catch (e) {
+          // fallback quietly
+        }
+      };
+
+      fetchSavedProfile();
     }
   }, [currentUser]);
 
@@ -108,9 +173,11 @@ const Checkout = () => {
           country: country.trim(),
         },
         cartItems,
-        totalAmount,
+        totalAmount: finalDueAmount,
         totalQty,
         paymentMethod: 'Cash on Delivery',
+        couponCode: appliedCoupon ? appliedCoupon.code : null,
+        discountAmount: discountAmount || 0,
       });
 
       // Clear Redux Cart & Local Storage Cart
@@ -301,6 +368,52 @@ const Checkout = () => {
                   )}
                 </div>
 
+                {/* VIP Privilege Voucher Input */}
+                <div className="checkout__coupon-box p-3 rounded mb-3" style={{ background: 'rgba(255, 255, 255, 0.05)', border: '1px dashed rgba(212, 175, 55, 0.4)' }}>
+                  <label className="text-warning small fw-bold mb-2 d-flex align-items-center gap-1">
+                    <i className="ri-coupon-3-line"></i> VIP Privilege Voucher / Promo Code
+                  </label>
+                  {!appliedCoupon ? (
+                    <div className="d-flex gap-2">
+                      <input
+                        type="text"
+                        className="form-control form-control-sm text-uppercase fw-semibold"
+                        placeholder="e.g. ATELIER10, LUXURY50"
+                        value={couponCodeInput}
+                        onChange={(e) => setCouponCodeInput(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && handleApplyCoupon(e)}
+                        style={{ background: 'rgba(0, 0, 0, 0.3)', color: '#fff', borderColor: 'rgba(255, 255, 255, 0.2)' }}
+                      />
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline-warning text-nowrap px-3"
+                        onClick={handleApplyCoupon}
+                        disabled={couponLoading}
+                      >
+                        {couponLoading ? 'Checking...' : 'Apply'}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="d-flex align-items-center justify-content-between p-2 rounded" style={{ background: 'rgba(16, 185, 129, 0.15)', border: '1px solid rgba(16, 185, 129, 0.3)' }}>
+                      <div>
+                        <span className="badge bg-success me-2">{appliedCoupon.code}</span>
+                        <span className="text-white small fw-bold">-${discountAmount} Off</span>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-sm text-danger p-0 border-0"
+                        onClick={handleRemoveCoupon}
+                        title="Remove code"
+                      >
+                        <i className="ri-close-circle-fill fs-5"></i>
+                      </button>
+                    </div>
+                  )}
+                  <small className="text-white-50 d-block mt-1" style={{ fontSize: '0.72rem' }}>
+                    Exclusive codes: <strong>ATELIER10</strong> (10% off), <strong>LUXURY50</strong> ($50 off &gt;$300)
+                  </small>
+                </div>
+
                 <div className="checkout__totals border-top pt-3">
                   <div className="d-flex justify-content-between text-white-50 mb-2">
                     <span>Total Quantity:</span>
@@ -310,13 +423,26 @@ const Checkout = () => {
                     <span>Subtotal:</span>
                     <span className="text-white">${totalAmount}</span>
                   </div>
+                  {discountAmount > 0 && (
+                    <div className="d-flex justify-content-between text-warning mb-2 fw-semibold">
+                      <span>Voucher Discount ({appliedCoupon?.code}):</span>
+                      <span>-${discountAmount}</span>
+                    </div>
+                  )}
                   <div className="d-flex justify-content-between text-white-50 mb-3">
                     <span>Express Delivery:</span>
                     <span className="text-success fw-bold">FREE</span>
                   </div>
                   <div className="d-flex justify-content-between align-items-center pt-3 border-top mb-4">
                     <h5 className="text-white fw-bold mb-0">Total Due:</h5>
-                    <h4 className="text-warning fw-bolder mb-0">${totalAmount}</h4>
+                    <div className="text-end">
+                      {discountAmount > 0 && (
+                        <span className="text-white-50 text-decoration-line-through small d-block">
+                          ${totalAmount}
+                        </span>
+                      )}
+                      <h4 className="text-warning fw-bolder mb-0">${finalDueAmount}</h4>
+                    </div>
                   </div>
 
                   <button
@@ -331,7 +457,7 @@ const Checkout = () => {
                       </>
                     ) : (
                       <>
-                        Place Order (${totalAmount}) <i className="ri-arrow-right-line ms-1"></i>
+                        Place Order (${finalDueAmount}) <i className="ri-arrow-right-line ms-1"></i>
                       </>
                     )}
                   </button>

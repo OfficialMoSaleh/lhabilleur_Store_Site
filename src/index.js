@@ -48,11 +48,13 @@ root.render(
         <ToastContainer
           position="bottom-right"
           autoClose={2200}
-          hideProgressBar={true}
+          hideProgressBar={false}
           newestOnTop={true}
-          closeOnClick
+          closeOnClick={true}
           pauseOnHover={false}
-          draggable={false}
+          pauseOnFocusLoss={false}
+          draggable={true}
+          theme="dark"
           toastClassName="atelier-luxury-toast"
         />
         <App />

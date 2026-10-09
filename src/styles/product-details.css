@@ -1,4 +1,4 @@
-/* Rich Product Details Page Styling ("دسم وعالهادي") */
+/* Rich Product Details Page Styling */
 .product__details-section {
   padding: 40px 0 60px 0;
   background: #ffffff;
@@ -409,7 +409,7 @@
   transform: translateY(-1px);
 }
 
-/* Key Specifications Grid ("دسمة") */
+/* Key Specifications Grid */
 .product__specs-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);

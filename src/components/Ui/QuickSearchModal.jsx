@@ -1,13 +1,21 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import products from '../../assets/data/products';
+import { subscribeToProducts, getInitialProducts } from '../../services/productService';
 import { getProductImg, handleImgError } from '../../utils/imageHelper';
 
 const QuickSearchModal = ({ isOpen, onClose }) => {
   const [query, setQuery] = useState('');
+  const [productsList, setProductsList] = useState(getInitialProducts);
   const inputRef = useRef(null);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const unsubscribe = subscribeToProducts((latest) => {
+      setProductsList(latest);
+    });
+    return () => unsubscribe();
+  }, []);
 
   useEffect(() => {
     if (isOpen) {
@@ -31,7 +39,7 @@ const QuickSearchModal = ({ isOpen, onClose }) => {
   }, [onClose]);
 
   const filteredResults = query.trim()
-    ? products
+    ? productsList
         .filter(
           (p) =>
             p.productName.toLowerCase().includes(query.toLowerCase()) ||

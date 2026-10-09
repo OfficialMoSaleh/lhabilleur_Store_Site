@@ -4,7 +4,7 @@ import CommonSection from "../components/Ui/CommonSection";
 import Helmet from "../components/Helmet/Helmet";
 import { Container, Row, Col } from "react-bootstrap";
 import "../styles/shop.css";
-import products from "../assets/data/products";
+import { subscribeToProducts, getInitialProducts } from "../services/productService";
 import ProductsList from "../components/Ui/ProductsList";
 import RecentlyViewed from "../components/Ui/RecentlyViewed";
 
@@ -74,6 +74,14 @@ function Shop() {
   const [priceLimit, setPriceLimit] = useState(MAX_CATALOG_PRICE);
   const [sortOrder, setSortOrder] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
+  const [allProducts, setAllProducts] = useState(getInitialProducts);
+
+  useEffect(() => {
+    const unsubscribe = subscribeToProducts((latest) => {
+      setAllProducts(latest);
+    });
+    return () => unsubscribe();
+  }, []);
 
   // Sync category query param
   useEffect(() => {
@@ -112,7 +120,7 @@ function Shop() {
 
   // Unified reactive filtering & sorting pipeline
   const filteredProducts = useMemo(() => {
-    let result = [...products];
+    let result = [...allProducts];
 
     // 1. Category Filter
     if (filterCategory) {
@@ -153,7 +161,7 @@ function Shop() {
     }
 
     return result;
-  }, [filterCategory, filterMaterial, priceLimit, searchTerm, sortOrder]);
+  }, [allProducts, filterCategory, filterMaterial, priceLimit, searchTerm, sortOrder]);
 
   return (
     <Helmet title="Shop Collection | L'HABILLEUR">
