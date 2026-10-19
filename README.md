@@ -1,146 +1,167 @@
-<div align="center">
+# L'Habilleur — Luxury Furniture Store
 
-# 🏛️ L'HABILLEUR | ATELIER DE MAISON
-### *Curated Luxury Furnishings & Bespoke Living Sanctuaries*
+A single-page e-commerce storefront for a luxury furniture and home-decor brand, with a customer account area and an admin dashboard. Built with Create React App, Redux Toolkit and Firebase (Authentication, Cloud Firestore, Cloud Storage).
 
-[![React](https://img.shields.io/badge/React-18.2.0-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://reactjs.org/)
-[![Redux Toolkit](https://img.shields.io/badge/Redux%20Toolkit-1.9.1-764ABC?style=for-the-badge&logo=redux&logoColor=white)](https://redux-toolkit.js.org/)
-[![Firebase](https://img.shields.io/badge/Firebase-Firestore%20%26%20Auth-FFCA28?style=for-the-badge&logo=firebase&logoColor=black)](https://firebase.google.com/)
-[![License](https://img.shields.io/badge/License-MIT-d4af37?style=for-the-badge)](LICENSE)
+**Live demo:** https://lhabilleur-store.vercel.app/
 
-[**Explore Live Demonstration**](https://lhabilleur-store.vercel.app/) • [**Report Issue**](https://github.com/OfficialMoSaleh/lhabilleur_Store_Site/issues)
+![L'Habilleur preview](Prev_Img.png)
 
-<br/>
+This is a portfolio project. Payments are cash on delivery only, and some parts are front-end only (see [Known limits](#known-limits)).
 
-![L'Habilleur Showcase](/Prev_Img.png)
+## Features
 
-</div>
+**Storefront**
+- Home, Shop (category filter, sorting, search), product details, About, Lookbook, Services and Contact pages
+- Quick-view and quick-search modals, recently viewed items (stored in the browser)
+- Size guide on product pages with a cm / inch toggle
+- Product reviews: anyone can read them, signed-in users can post a 1–5 star review
+- Cart and wishlist in Redux, saved to the browser and synced to the user's Firestore document when signed in
 
----
+**Accounts**
+- Sign up / sign in with email and password or Google; password reset by email
+- Optional avatar upload on sign-up (Cloud Storage)
+- Profile page: personal details, default shipping address (pre-fills checkout), password change, order stats
+- Orders page with a step-by-step order tracker and a printable invoice
 
-## 📖 Executive Summary
+**Checkout**
+- Shipping form, coupon codes (percentage or fixed, with minimum order and maximum discount), cash on delivery
+- Orders are saved to Firestore with status `Pending`
 
-**L'HABILLEUR** is an enterprise-grade luxury e-commerce platform and digital atelier designed for high-end home furnishings, architectural lighting, and bespoke interior appointments. Built on modern web architecture with **React 18**, **Redux Toolkit**, and **Cloud Firestore**, the platform pairs a high-contrast Parisian haute-couture aesthetic (*Midnight Obsidian `#070e1b` & Atelier Gold `#d4af37`*) with full-featured administrative governance and a seamless customer buying journey.
+**Admin dashboard** (`/admin`, users with `role: 'admin'` only)
+- Orders: filter by status and date range, change status (single or bulk), add courier and tracking number, delete
+- Polls for new orders every 12 seconds and plays a short chime (Web Audio API) when one arrives
+- Products: create, edit, delete; set price, stock and images (URL or file converted to a Base64 data URL)
+- Clients: order count and total spent per user; promote a user to admin or demote them (not yourself)
+- Coupons: create, pause/resume, delete
+- Store settings: status, delivery toggle, announcement text (saved to Firestore; see Known limits)
 
----
+## Tech stack
 
-## ✨ Key Architectural Highlights
+Versions are the ranges in `package.json`.
 
-### 🛡️ 1. Master Atelier Command Center (Admin Dashboard)
-A complete, high-contrast operational command cockpit accessible exclusively to authorized directors:
-* **Live Orders Matrix:** Multi-criteria filtering by fulfillment status (*Pending, Processing, Shipped, Delivered, Cancelled*), timeframe selection (*Today, 7D, Month*), and bulk state updates.
-* **Live Order Radar & Acoustic Bell Chime:** Synthesizes an ambient harmonic acoustic chime via the browser's *Web Audio API* when new commissions arrive, displaying floating real-time golden toasts without requiring page reloads.
-* **Catalog & Live Inventory Governance:** Complete CRUD capabilities for pieces. Upload high-resolution imagery via direct file upload (Base64) or remote URLs with live preview, update noble materials, pricing, and dynamic stock quantities.
-* **VIP Client Directory & Role Management:** View client order histories, lifetime expenditures, and elevate trusted accounts from *Customer* to *Atelier Administrator*.
-* **Storefront Control Systems:** Dynamically toggle store status (*Online / Maintenance*), pause/resume White-Glove delivery fleets, and sync live announcement marquee messages.
+| Area | Package |
+| --- | --- |
+| Build tooling | Create React App (`react-scripts` 5.0.1) |
+| UI | React ^18.3.1, React-Bootstrap ^2.10.10, Bootstrap ^5.3.8, Remix Icon ^2.5.0 |
+| Routing | React Router ^6.30.6 |
+| State | Redux Toolkit ^1.9.7, React Redux ^8.1.3 |
+| Backend | Firebase JS SDK ^9.16.0 (Auth, Firestore, Storage) |
+| Animation / toasts | Framer Motion ^8.5.3, React-Toastify ^9.1.3 |
+| Hosting | Vercel (`vercel.json` rewrites all paths to `index.html`) |
 
-### 🎟️ 2. VIP Promotional Vouchers & Discount Engine
-* **Cloud Voucher Ledger:** Issue bespoke promotional codes (*e.g., `ATELIER10`, `LUXURY50`, `ROYAL20`*) with flexible deduction rules (Percentage `%` or Fixed Amount `$`).
-* **Validation & Security:** Configurable order spend thresholds (*minOrderAmount*), discount caps (*maxDiscount*), and one-click pause/activation.
-* **Seamless Checkout Integration:** Instant client validation in both the shopping bag and checkout drawer with itemized invoice deductions.
+`.npmrc` sets `legacy-peer-deps=true` so `npm install` resolves the older peer ranges.
 
-### 🧭 3. Multi-Stage Visual Order Journey (`OrderTracker`)
-* **Real-Time Artisan Stepper:** Interactive progress milestones guiding patrons through:
-  1. `Order Confirmed` — Concierge verification.
-  2. `Atelier Crafting` — Handcrafted inspection & bespoke packaging.
-  3. `Dispatched with Courier` — En route via White-Glove transport with tracking reference badge.
-  4. `Delivered to Sanctuary` — Safely presented to customer destination.
-* **Exclusive Cancellation Governance:** Order cancellation and archival permissions are strictly restricted to administrators to preserve atelier logistics integrity.
-
-### 📐 4. Architectural Space & Dimensions Guide
-* **Interactive Size Guide Modal:** Dedicated space guide on each product page providing exact piece dimensions (width, depth, height, seat elevation, net weight).
-* **Metric & Imperial Toggle:** Instant switching between Centimeters (cm) and Inches (in).
-* **Delivery Passage Assurance:** Calculates required doorway and corridor clearances to guarantee uninhibited installation.
-* **Bespoke Commission Channel:** Direct link for custom tailoring inquiries based on architectural blueprints.
-
-### 👤 5. Comprehensive Customer Sanctuary (Profile & Account)
-* **Account Hub (`/profile`):** View personal patronage statistics, order volumes, lifetime investment, and active deliveries.
-* **Address Ledger:** Save default shipping addresses with auto-population at checkout.
-* **Security & Credential Management:** Secure password update directly interfaced with Firebase Authentication.
-* **Official Atelier Printable Invoices:** Modal generating vector-styled printable tax invoices featuring certified authenticity seals.
-
----
-
-## 🛠️ Technology Stack
-
-| Domain | Technology |
-| :--- | :--- |
-| **Frontend Framework** | [React 18](https://reactjs.org/) (Create React App SPA) |
-| **State Architecture** | [Redux Toolkit](https://redux-toolkit.js.org/) (Cart, Wishlist, Notifications) |
-| **Cloud Database & Auth** | [Google Firebase](https://firebase.google.com/) (Cloud Firestore & Auth) |
-| **Motion & Micro-interactions** | [Framer Motion](https://www.framer.com/motion/) |
-| **Aesthetic Framework** | Vanilla Modular CSS + [React-Bootstrap 5](https://react-bootstrap.github.io/) |
-| **Iconography** | [Remix Icon](https://remixicon.com/) |
-| **Alerts & Notifications** | [React-Toastify](https://fkhadra.github.io/react-toastify/) & Web Audio API Chime |
-
----
-
-## 🚀 Getting Started
+## Getting started
 
 ### Prerequisites
-* **Node.js** (v16.x or later recommended)
-* **npm** or **yarn**
-* Git
+- Node.js 18 or later (the production build was checked with Node 22) and npm
+- A Firebase project, if you want to run against your own backend
 
-### Installation
+### Install and run
 
-1. **Clone the Repository:**
+```bash
+git clone https://github.com/OfficialMoSaleh/lhabilleur_Store_Site.git
+cd lhabilleur_Store_Site
+npm install
+cp .env.example .env     # PORT, BROWSER, FAST_REFRESH — none of these are secret
+npm start                # http://localhost:3001
+```
+
+Production build:
+
+```bash
+npm run build            # output in build/
+```
+
+### Firebase setup
+
+The Firebase web config lives in `src/firebase.config.js`. Firebase web config values are public identifiers, not secrets; access is controlled by the security rules below. To use your own project:
+
+1. Create a Firebase project and a Web app, then paste its config into `src/firebase.config.js`.
+2. **Authentication:** enable the Email/Password and Google providers. Add your local and deployed domains under *Authorized domains*.
+3. **Firestore:** create a database. The app uses these collections: `products`, `orders`, `users`, `coupons`, `reviews`, `settings`.
+4. **Storage** (optional): enable it if you want avatar uploads on sign-up.
+5. **Deploy the security rules** from this repo (requires the [Firebase CLI](https://firebase.google.com/docs/cli)):
+
    ```bash
-   git clone https://github.com/OfficialMoSaleh/lhabilleur_Store_Site.git
-   cd lhabilleur_Store_Site
+   npm install -g firebase-tools
+   firebase login
+   firebase use --add                       # pick your project
+   firebase deploy --only firestore:rules
+   firebase deploy --only storage           # if Storage is enabled
    ```
 
-2. **Install Dependencies:**
-   ```bash
-   npm install
-   ```
+The app will not work correctly for admins until the rules are deployed and an admin exists.
 
-3. **Configure Environment Variables:**
-   Create a `.env` file in the project root:
-   ```env
-   PORT=3001
-   ```
+### Making a user an admin
 
-4. **Launch Local Development Server:**
-   ```bash
-   npm start
-   ```
-   Open [http://localhost:3001](http://localhost:3001) in your browser.
+Admin access is decided only by the `role` field on the user's Firestore document. There are no built-in admin accounts.
 
-5. **Generate Production Bundle:**
-   ```bash
-   npm run build
-   ```
+1. Sign up in the app with the account that should be the admin.
+2. In the Firebase console, open **Firestore → `users` → {that user's uid}**.
+3. Set the field `role` to the string `admin` (add it if it is missing) and save.
+4. Sign out and sign in again. The admin link appears in the header and `/admin` opens.
 
----
+After that, this admin can promote or demote other users from the dashboard's Clients tab. Users can never change their own role.
 
-## 📁 Repository Structure
+## Security model
+
+The checks in the React code (`AdminRoute`, the header link, etc.) only hide UI. The real enforcement is in `firestore.rules` and `storage.rules`:
+
+| Collection | Read | Write |
+| --- | --- | --- |
+| `products` | anyone | admins |
+| `settings` | anyone | admins |
+| `reviews` | anyone | signed-in users create reviews as themselves (rating 1–5, text up to 2000 chars); admins edit/delete |
+| `coupons` | signed-in users (needed for checkout validation) | admins |
+| `users/{uid}` | the owner and admins | the owner (any field except `role`); admins change other users' `role` only |
+| `orders` | the owner and admins | the owner creates their own order; admins change status / courier / tracking or delete |
+| Storage `user_avatars/{uid}_{timestamp}` | anyone | the signed-in owner uploads an image under 5 MB |
+
+Everything else is denied.
+
+Order creation is validated as far as rules can go: allowed and required fields only, `userId` must be the signed-in user, `status` must be `Pending`, payment method must be cash on delivery, there must be 1–100 items, and totals/discount must be non-negative numbers.
+
+## Known limits
+
+- **Order totals and discounts are calculated in the browser.** The rules check the shape of an order but cannot recompute prices or coupon discounts, so a modified client could submit a wrong `totalAmount` or `discountAmount`. Totals should move to a Cloud Function that reads product prices and coupons and writes the order with the Admin SDK; the client-side order create rule can then be removed.
+- Coupon validation also runs in the browser, so any signed-in user can read all coupon codes. This would move into the same Cloud Function.
+- Stock is not decremented when an order is placed. Products without a stored stock value show a deterministic placeholder number.
+- The base catalog is a static file (`src/assets/data/products.js`); admin-created or edited products are stored in Firestore and cached in `localStorage`.
+- Product images uploaded by admins are stored as Base64 inside the Firestore document, so large images can hit Firestore's 1 MiB document limit.
+- Store settings (status, delivery toggle, announcement) are saved but the storefront does not read them yet.
+- The Contact and Services forms are front-end only; they show a confirmation but send nothing.
+- Customers cannot cancel orders themselves. `cancelUserOrder` exists in `orderService.js` but is not used in the UI, and the rules deny it.
+- There are no automated tests.
+
+## Project structure
 
 ```
 lhabilleur_Store_Site/
-├── public/                 # Static assets, favicon, and HTML template
+├── public/                 # HTML template, favicon, manifest
 ├── src/
-│   ├── assets/             # Curated media, lookbooks, and brand assets
+│   ├── assets/             # images and static data (base product catalog)
 │   ├── components/
-│   │   ├── Footer/         # Atelier luxury footer & warranty seals
-│   │   ├── Header/         # Navigation, announcement bar, and user drawers
-│   │   ├── Helmet/         # Dynamic document title & SEO head metadata
-│   │   └── Ui/             # OrderTracker, SizeGuideModal, InvoiceModal, ProductCard
-│   ├── custom-hooks/       # useAuth, data subscriptions
-│   ├── pages/              # Home, Shop, ProductDetails, Cart, Checkout, Orders, Profile, AdminDashboard
-│   ├── redux/slices/       # cartSlice, wishlistSlice
-│   ├── routers/            # ProtectedRoute, AdminRoute, Router map
-│   ├── services/           # productService, adminService, couponService, orderService
-│   ├── styles/             # Modular CSS design system tokens
-│   └── utils/              # imageHelper, stock algorithms, formatters
-├── .env                    # Port & runtime configuration
-├── package.json            # Project manifest & dependencies
-└── README.md               # Master repository documentation
+│   │   ├── Footer/
+│   │   ├── Header/         # header, announcement bar
+│   │   ├── Helmet/         # page titles
+│   │   ├── Layout/
+│   │   └── Ui/             # ProtectedRoute, AdminRoute, modals, OrderTracker, ProductCard, ...
+│   ├── custom-hooks/       # useAuth, useUserSync
+│   ├── pages/              # route pages, including AdminDashboard
+│   ├── redux/              # store, cart and wishlist slices
+│   ├── routers/            # route map
+│   ├── services/           # Firestore access: products, orders, coupons, reviews, users, admin
+│   ├── styles/             # per-page CSS
+│   ├── utils/              # image helper
+│   └── firebase.config.js
+├── firestore.rules         # Firestore security rules
+├── storage.rules           # Cloud Storage security rules
+├── firebase.json           # Firebase CLI config (points to the rules files)
+├── .env.example            # non-secret dev settings
+└── vercel.json             # SPA rewrites
 ```
 
----
+## Author
 
-## 📄 License & Intellectual Property
-
-Distributed under the **MIT License**. Handcrafted with precision by [Mohamed Saleh](https://github.com/OfficialMoSaleh).
-All rights reserved © L'HABILLEUR Atelier de Maison.
+**Mohamed Saleh** — [Portfolio](https://muhammadsaleh.vercel.app) · [LinkedIn](https://www.linkedin.com/in/muhammadmahfouz/) · [GitHub](https://github.com/OfficialMoSaleh)
