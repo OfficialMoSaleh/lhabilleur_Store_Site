@@ -1,0 +1,140 @@
+rules_version = '2';
+
+// Firestore security rules for L'Habilleur.
+//
+// These rules are the real access control for the app. The checks in the
+// React code (AdminRoute, Header, etc.) only hide UI and can be bypassed.
+//
+// Admins are users whose document users/{uid} has role == 'admin'.
+// The first admin must be set by hand in the Firebase console (see README).
+//
+// Deploy with:  firebase deploy --only firestore:rules
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function userDoc() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(userDoc())
+        && get(userDoc()).data.get('role', 'customer') == 'admin';
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function changedKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    function orderStatuses() {
+      return ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'];
+    }
+
+    // ---------- products (catalog) ----------
+    // Public catalog; only admins can add, edit or delete pieces.
+    match /products/{productId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ---------- settings (storefront) ----------
+    // settings/storefront holds public store status and announcement text.
+    match /settings/{settingId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ---------- coupons ----------
+    // Coupons are validated in the browser at checkout (signed-in only), so
+    // signed-in users must be able to read them. Only admins can manage them.
+    match /coupons/{couponId} {
+      allow read: if signedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ---------- reviews ----------
+    // Public to read. A signed-in user may post a review as themselves only.
+    // Editing and deleting reviews is admin-only (the app has no edit flow).
+    match /reviews/{reviewId} {
+      allow read: if true;
+
+      allow create: if signedIn()
+        && incoming().keys().hasOnly([
+             'productId', 'userId', 'userName', 'userPhoto', 'rating',
+             'text', 'createdAt', 'isVerifiedMember', 'serverTime'
+           ])
+        && incoming().keys().hasAll(['productId', 'userId', 'rating', 'text'])
+        && incoming().userId == request.auth.uid
+        && incoming().productId is string
+        && incoming().rating is number
+        && incoming().rating >= 1 && incoming().rating <= 5
+        && incoming().text is string
+        && incoming().text.size() > 0 && incoming().text.size() <= 2000
+        && (!('serverTime' in incoming()) || incoming().serverTime == request.time);
+
+      allow update, delete: if isAdmin();
+    }
+
+    // ---------- users ----------
+    // A user can read and write their own document but can never change their
+    // own `role`. Admins can read every user and change OTHER users' roles.
+    match /users/{userId} {
+      allow read: if isSelf(userId) || isAdmin();
+
+      // New documents (sign-up, first Google sign-in, first cart sync) start
+      // as customers. A missing role is treated as 'customer'.
+      allow create: if isSelf(userId)
+        && incoming().get('role', 'customer') == 'customer';
+
+      // Owner updates: profile, address, cart, wishlist... but not role.
+      allow update: if isSelf(userId)
+        && incoming().get('role', 'customer') == resource.data.get('role', 'customer');
+
+      // Admin role management for other users (adminService.updateUserRole).
+      allow update: if isAdmin()
+        && !isSelf(userId)
+        && changedKeys().hasOnly(['role', 'roleUpdatedAt'])
+        && incoming().role in ['admin', 'customer'];
+
+      allow delete: if isAdmin() && !isSelf(userId);
+    }
+
+    // ---------- orders ----------
+    match /orders/{orderId} {
+      // Owners read their own orders (query: where userId == uid);
+      // admins read all orders.
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.userId == request.auth.uid);
+
+      // A signed-in user places an order for themselves, starting as Pending.
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'Pending';
+
+      // Only admins change order status / courier details
+      // (adminService.updateOrderStatus and bulkUpdateOrderStatus).
+      allow update: if isAdmin()
+        && changedKeys().hasOnly(['status', 'updatedAt', 'courier', 'trackingNumber'])
+        && incoming().status in orderStatuses();
+
+      allow delete: if isAdmin();
+    }
+
+    // Everything else is denied by default.
+  }
+}

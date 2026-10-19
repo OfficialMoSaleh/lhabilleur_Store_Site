@@ -1,0 +1,26 @@
+rules_version = '2';
+
+// Cloud Storage rules for L'Habilleur.
+// The only upload in the app is the optional avatar on sign-up
+// (src/pages/Signup.jsx -> user_avatars/{uid}_{timestamp}).
+//
+// Deploy with:  firebase deploy --only storage
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    match /user_avatars/{fileName} {
+      // Avatars are shown publicly (header, reviews).
+      allow read: if true;
+
+      // A signed-in user may upload an image named after their own uid,
+      // up to 5 MB. No overwrites or deletes from the client.
+      allow create: if request.auth != null
+        && fileName.matches(request.auth.uid + '_[0-9]+')
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    // Everything else is denied by default.
+  }
+}
