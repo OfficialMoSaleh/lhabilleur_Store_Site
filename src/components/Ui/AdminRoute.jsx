@@ -4,10 +4,11 @@ import useAuth from '../../custom-hooks/useAuth';
 import { toast } from 'react-toastify';
 
 const AdminRoute = ({ children }) => {
-  const { currentUser, loading } = useAuth();
+  const { currentUser, loading, verified } = useAuth();
   const location = useLocation();
 
-  if (loading) {
+  // Wait for the live auth state and the role read from Firestore (not the local cache).
+  if (loading || !verified) {
     return (
       <div
         className="d-flex flex-column align-items-center justify-content-center"
@@ -30,10 +31,9 @@ const AdminRoute = ({ children }) => {
     return <Navigate to="/login" state={{ from: location.pathname }} replace />;
   }
 
-  // Check if administrator
-  const isAdmin =
-    currentUser.email?.toLowerCase() === 'admin@saleh.com' ||
-    currentUser.role === 'admin';
+  // Admin is decided by users/{uid}.role in Firestore. This is only a UI guard:
+  // the real enforcement is in firestore.rules.
+  const isAdmin = currentUser.role === 'admin';
 
   if (!isAdmin) {
     toast.error('Access restricted. Atelier Command Center requires administrator credentials.');

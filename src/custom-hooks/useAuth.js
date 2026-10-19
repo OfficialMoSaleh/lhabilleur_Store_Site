@@ -15,6 +15,10 @@ const useAuth = () => {
   });
 
   const [loading, setLoading] = useState(!currentUser);
+  // `verified` becomes true only after Firebase Auth has reported the session and the
+  // role has been re-read from Firestore. The cached profile (localStorage) can be
+  // edited by anyone in their own browser, so it must never be trusted for access checks.
+  const [verified, setVerified] = useState(false);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
@@ -36,13 +40,21 @@ const useAuth = () => {
           setCurrentUser(profileData);
         } catch (err) {
           console.error('Error fetching user document in useAuth:', err);
-          setCurrentUser(user);
+          // Fall back to a plain customer profile; never keep a cached role.
+          setCurrentUser({
+            uid: user.uid,
+            email: user.email,
+            displayName: user.displayName || user.email?.split('@')[0],
+            photoURL: user.photoURL || null,
+            role: 'customer',
+          });
         }
       } else {
         localStorage.removeItem('cachedAuthProfile');
         setCurrentUser(null);
       }
       setLoading(false);
+      setVerified(true);
     });
 
     return () => unsubscribe();
@@ -51,6 +63,7 @@ const useAuth = () => {
   return {
     currentUser,
     loading,
+    verified,
   };
 };
 

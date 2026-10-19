@@ -114,18 +114,6 @@ A complete, high-contrast operational command cockpit accessible exclusively to 
 
 ---
 
-## 🔒 Master Administrative Credentials
-
-For demonstration and executive evaluation:
-
-* **Portal URL:** `/login` or direct access to `/admin`
-* **Administrative Email:** `admin@saleh.com`
-* **Access Cipher:** `241299`
-
-*(Authenticated directors are immediately granted access to the executive navigation dropdown and the Atelier Command Center).*
-
----
-
 ## 📁 Repository Structure
 
 ```

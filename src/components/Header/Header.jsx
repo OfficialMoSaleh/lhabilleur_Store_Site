@@ -129,9 +129,8 @@ const Header = () => {
 
   const displayName = currentUser?.displayName || currentUser?.email?.split("@")[0] || "Member";
   const userInitial = displayName.charAt(0).toUpperCase();
-  const isAdmin =
-    currentUser?.email?.toLowerCase() === 'admin@saleh.com' ||
-    currentUser?.role === 'admin';
+  // UI only: shows the admin link. Access is enforced by AdminRoute + firestore.rules.
+  const isAdmin = currentUser?.role === 'admin';
 
   return (
     <>

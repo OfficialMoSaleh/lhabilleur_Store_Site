@@ -4,7 +4,6 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import '../styles/login.css';
 import {
   signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
   signInWithPopup,
   setPersistence,
   browserLocalPersistence,
@@ -66,10 +65,7 @@ const LogIn = () => {
   // If already logged in, redirect to appropriate destination
   useEffect(() => {
     if (!authLoading && currentUser && !loading && !googleLoading) {
-      if (
-        currentUser.email?.toLowerCase() === 'admin@saleh.com' ||
-        currentUser.role === 'admin'
-      ) {
+      if (currentUser.role === 'admin') {
         navigate('/admin');
       } else {
         navigate('/');
@@ -104,62 +100,24 @@ const LogIn = () => {
         rememberMe ? browserLocalPersistence : browserSessionPersistence
       );
 
-      const isSigningInAsAdmin =
-        email.trim().toLowerCase() === 'admin@saleh.com' && password === '241299';
-
-      let user;
-
-      try {
-        const userCredential = await signInWithEmailAndPassword(auth, email.trim(), password);
-        user = userCredential.user;
-      } catch (authErr) {
-        // If this is the master admin and account does not exist yet in Firebase Auth, auto-provision
-        if (isSigningInAsAdmin) {
-          try {
-            const newAdminCred = await createUserWithEmailAndPassword(
-              auth,
-              'admin@saleh.com',
-              '241299'
-            );
-            user = newAdminCred.user;
-          } catch (createErr) {
-            throw authErr;
-          }
-        } else {
-          throw authErr;
-        }
-      }
+      const userCredential = await signInWithEmailAndPassword(auth, email.trim(), password);
+      const user = userCredential.user;
 
       // 1. Fetch complete profile from Firestore
       const userDocRef = doc(db, 'users', user.uid);
       const userSnap = await getDoc(userDocRef);
       const userData = userSnap.exists() ? userSnap.data() : null;
 
-      const isAdminAccount =
-        user.email?.toLowerCase() === 'admin@saleh.com' || userData?.role === 'admin';
-
-      // If logging in as admin, ensure Firestore has role: 'admin'
-      if (isAdminAccount && userData?.role !== 'admin') {
-        await setDoc(
-          userDocRef,
-          {
-            uid: user.uid,
-            email: 'admin@saleh.com',
-            displayName: userData?.displayName || 'Saleh Atelier Director',
-            role: 'admin',
-          },
-          { merge: true }
-        );
-      }
+      // Admin access is decided only by the role stored in users/{uid}.
+      // The role can only be granted by an existing admin (see firestore.rules).
+      const isAdminAccount = userData?.role === 'admin';
 
       const profileData = {
         uid: user.uid,
         email: user.email,
-        displayName:
-          userData?.displayName ||
-          (isAdminAccount ? 'Saleh Atelier Director' : user.displayName || user.email?.split('@')[0]),
+        displayName: userData?.displayName || user.displayName || user.email?.split('@')[0],
         photoURL: userData?.photoURL || user.photoURL || null,
-        role: isAdminAccount ? 'admin' : userData?.role || 'customer',
+        role: userData?.role || 'customer',
       };
 
       // 2. Cache immediately in localStorage so useAuth and Header have zero flash/delay
@@ -173,7 +131,7 @@ const LogIn = () => {
       setLoading(false);
 
       if (isAdminAccount) {
-        toast.success(`Welcome to Atelier Command Center, Director Saleh!`, {
+        toast.success(`Welcome to the Atelier Command Center, ${profileData.displayName}!`, {
           icon: '👑',
           autoClose: 3500,
         });

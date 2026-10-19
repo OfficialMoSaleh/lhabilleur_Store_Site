@@ -765,7 +765,7 @@ const AdminDashboard = () => {
 
   // Handle toggling user role between Admin and Customer
   const handleToggleUserRole = async (usr) => {
-    const isCurrentlyAdmin = usr.role === 'admin' || (usr.email || '').toLowerCase() === 'admin@saleh.com';
+    const isCurrentlyAdmin = usr.role === 'admin';
     const newRole = isCurrentlyAdmin ? 'customer' : 'admin';
     const promptMsg = isCurrentlyAdmin
       ? `Revoke Admin access for ${usr.displayName || usr.email}?`
@@ -871,7 +871,7 @@ const AdminDashboard = () => {
                   <i className="ri-vip-crown-fill"></i> Master Atelier Director
                 </div>
                 <h1 className="admin__director-title">
-                  Command Center &bull; <span>Director {currentUser?.displayName || 'Saleh'}</span>
+                  Command Center &bull; <span>Director {currentUser?.displayName || 'Administrator'}</span>
                 </h1>
                 <p className="admin__director-desc">
                   <span className="admin__status-online">
@@ -2005,8 +2005,9 @@ const AdminDashboard = () => {
                       </thead>
                       <tbody>
                         {clientProfiles.map((usr) => {
-                          const isUserAdmin = usr.role === 'admin' || (usr.email || '').toLowerCase() === 'admin@saleh.com';
-                          const isMasterAdmin = (usr.email || '').toLowerCase() === 'admin@saleh.com';
+                          const isUserAdmin = usr.role === 'admin';
+                          // Admins cannot change their own role (also enforced in firestore.rules).
+                          const isSelf = usr.id === currentUser?.uid;
 
                           return (
                             <tr key={usr.id}>
@@ -2073,7 +2074,7 @@ const AdminDashboard = () => {
                               </td>
                               <td>{formatDate(usr.createdAt)}</td>
                               <td>
-                                {!isMasterAdmin && (
+                                {!isSelf && (
                                   <button
                                     type="button"
                                     className={`btn btn-sm ${isUserAdmin ? 'btn-outline-danger' : 'btn-outline-warning'}`}
@@ -2128,13 +2129,13 @@ const AdminDashboard = () => {
                           fontWeight: 'bold',
                         }}
                       >
-                        S
+                        {(currentUser?.displayName || currentUser?.email || 'A').charAt(0).toUpperCase()}
                       </div>
                       <div>
-                        <h4 className="m-0 text-white fw-bold">Director Mohamed Saleh</h4>
-                        <span className="text-warning small font-monospace">admin@saleh.com</span>
+                        <h4 className="m-0 text-white fw-bold">{currentUser?.displayName || 'Administrator'}</h4>
+                        <span className="text-warning small font-monospace">{currentUser?.email}</span>
                         <div className="badge bg-success mt-1 d-block" style={{ width: 'fit-content' }}>
-                          Verified Super Administrator
+                          Administrator
                         </div>
                       </div>
                     </div>
