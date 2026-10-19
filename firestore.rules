@@ -121,10 +121,37 @@ service cloud.firestore {
       allow read: if isAdmin()
         || (signedIn() && resource.data.userId == request.auth.uid);
 
-      // A signed-in user places an order for themselves, starting as Pending.
+      // A signed-in user places an order for themselves. Rules cannot
+      // recompute prices or discounts (see README "Known limits"), but they
+      // do enforce the shape, ownership and starting status.
       allow create: if signedIn()
-        && request.resource.data.userId == request.auth.uid
-        && request.resource.data.status == 'Pending';
+        && incoming().keys().hasOnly([
+             'orderNumber', 'userId', 'userEmail', 'customerName', 'phoneNumber',
+             'shippingAddress', 'items', 'totalAmount', 'totalQty', 'couponCode',
+             'discountAmount', 'status', 'paymentMethod', 'createdAt', 'timestamp'
+           ])
+        && incoming().keys().hasAll([
+             'orderNumber', 'userId', 'customerName', 'phoneNumber',
+             'shippingAddress', 'items', 'totalAmount', 'totalQty', 'status',
+             'paymentMethod', 'createdAt'
+           ])
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'Pending'
+        && incoming().paymentMethod == 'Cash on Delivery'
+        && incoming().orderNumber is string
+        && incoming().customerName is string && incoming().customerName.size() > 0
+        && incoming().phoneNumber is string && incoming().phoneNumber.size() > 0
+        && incoming().shippingAddress is map
+        && incoming().items is list
+        && incoming().items.size() > 0 && incoming().items.size() <= 100
+        && incoming().totalQty is number && incoming().totalQty > 0
+        && incoming().totalAmount is number && incoming().totalAmount >= 0
+        && (!('discountAmount' in incoming())
+            || (incoming().discountAmount is number && incoming().discountAmount >= 0))
+        && (!('couponCode' in incoming())
+            || incoming().couponCode == null || incoming().couponCode is string)
+        && incoming().createdAt is string
+        && (!('timestamp' in incoming()) || incoming().timestamp == request.time);
 
       // Only admins change order status / courier details
       // (adminService.updateOrderStatus and bulkUpdateOrderStatus).
