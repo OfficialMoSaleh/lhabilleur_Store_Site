@@ -1,0 +1,128 @@
+[
+  {
+    "id": "01",
+    "productName": "Stone and Beam Westview Sofa",
+    "price": 395,
+    "inStock": true
+  },
+  {
+    "id": "02",
+    "productName": "Rivet Bigelow Modern Lounge Couch",
+    "price": 480,
+    "inStock": true
+  },
+  {
+    "id": "03",
+    "productName": "Amazon Brand Curved Sectional",
+    "price": 540,
+    "inStock": true
+  },
+  {
+    "id": "04",
+    "productName": "Fluffy Sheep Bouclé Daybed",
+    "price": 320,
+    "inStock": true
+  },
+  {
+    "id": "05",
+    "productName": "Faux Velvet Chaise Lounge",
+    "price": 375,
+    "inStock": true
+  },
+  {
+    "id": "06",
+    "productName": "Nordic Minimalist Linen Sofa",
+    "price": 410,
+    "inStock": true
+  },
+  {
+    "id": "27",
+    "productName": "Modern Deep Arm Atelier Sofa",
+    "price": 365,
+    "inStock": true
+  },
+  {
+    "id": "07",
+    "productName": "Sakarias Lounge Armchair",
+    "price": 185,
+    "inStock": true
+  },
+  {
+    "id": "08",
+    "productName": "Baltsar Sculptural Chair",
+    "price": 145,
+    "inStock": true
+  },
+  {
+    "id": "09",
+    "productName": "Helmar Ash Wood Armchair",
+    "price": 195,
+    "inStock": true
+  },
+  {
+    "id": "10",
+    "productName": "Ekenäset Mid-Century Velvet Armchair",
+    "price": 210,
+    "inStock": true
+  },
+  {
+    "id": "11",
+    "productName": "Aura Fluted Marble Coffee Table",
+    "price": 340,
+    "inStock": true
+  },
+  {
+    "id": "12",
+    "productName": "København Solid Oak Dining Table",
+    "price": 680,
+    "inStock": true
+  },
+  {
+    "id": "13",
+    "productName": "Søren Sculptural Walnut Console Table",
+    "price": 420,
+    "inStock": true
+  },
+  {
+    "id": "14",
+    "productName": "Stockholm Round Bistro Table",
+    "price": 240,
+    "inStock": true
+  },
+  {
+    "id": "15",
+    "productName": "Vesper Brushed Brass Arc Floor Lamp",
+    "price": 290,
+    "inStock": true
+  },
+  {
+    "id": "16",
+    "productName": "Lumina Tactile Ceramic Mushroom Table Lamp",
+    "price": 165,
+    "inStock": true
+  },
+  {
+    "id": "17",
+    "productName": "Solstice Frosted Glass Globe Chandelier",
+    "price": 490,
+    "inStock": true
+  },
+  {
+    "id": "18",
+    "productName": "Kanso Stoneware Ceramic Vase Trio",
+    "price": 115,
+    "inStock": true
+  },
+  {
+    "id": "19",
+    "productName": "Arcadia Asymmetrical Brass Wall Mirror",
+    "price": 260,
+    "inStock": true
+  },
+  {
+    "id": "20",
+    "productName": "Heirloom Bouclé & Heavy Linen Cushion Suite",
+    "price": 85,
+    "inStock": true
+  }
+]

@@ -1,5 +1,11 @@
 import { collection, addDoc, query, where, getDocs, orderBy, serverTimestamp, doc, updateDoc } from 'firebase/firestore';
-import { db } from '../firebase.config';
+import { getFunctions, httpsCallable } from 'firebase/functions';
+import app, { db } from '../firebase.config';
+
+// When true, orders are priced and written by the `placeOrder` Cloud Function
+// (prices/discounts computed server-side). Set REACT_APP_USE_ORDER_FUNCTION=true
+// in the Vercel env vars AFTER deploying the function (see README).
+const USE_ORDER_FUNCTION = process.env.REACT_APP_USE_ORDER_FUNCTION === 'true';
 
 /**
  * Generates an elegant, readable Order Number (e.g. LHB-2609-X7K2)
@@ -28,6 +34,23 @@ export const createOrder = async ({
   couponCode = null,
   discountAmount = 0,
 }) => {
+  if (USE_ORDER_FUNCTION) {
+    // Only ids and quantities are sent; the server ignores any client-side price.
+    const placeOrder = httpsCallable(getFunctions(app, 'europe-west1'), 'placeOrder');
+    try {
+      const { data } = await placeOrder({
+        items: cartItems.map((i) => ({ id: i.id, quantity: i.quantity })),
+        couponCode,
+        customerName,
+        phoneNumber,
+        shippingAddress,
+      });
+      return data;
+    } catch (err) {
+      throw new Error(err.message || 'Failed to place order.');
+    }
+  }
+
   const orderNumber = generateOrderNumber();
   const orderData = {
     orderNumber,

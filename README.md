@@ -122,6 +122,20 @@ Everything else is denied.
 
 Order creation is validated as far as rules can go: allowed and required fields only, `userId` must be the signed-in user, `status` must be `Pending`, payment method must be cash on delivery, there must be 1–100 items, and totals/discount must be non-negative numbers.
 
+## Server-side order pricing (Cloud Function)
+
+`functions/` contains a callable function, `placeOrder`, that prices orders on the server: the client sends only product ids and quantities, and the function reads prices from Firestore `products` (falling back to the bundled `functions/catalog.json`), applies the coupon from Firestore, and writes the order with the Admin SDK. It is off until you deploy it and flip a flag.
+
+Requires the Firebase **Blaze** plan. Steps, in this order:
+
+1. Seed the `coupons` collection in Firestore (the function only reads coupons from Firestore, not the browser defaults).
+2. `node scripts/export-catalog.js` (re-run whenever `src/assets/data/products.js` changes), then `cd functions && npm install && npm test`.
+3. `firebase deploy --only functions`
+4. In Vercel, set `REACT_APP_USE_ORDER_FUNCTION=true` and redeploy. Place a test order and check the totals.
+5. Only after that works, remove `allow create` from the `orders` rule in `firestore.rules` (and the `coupons` read rule) and run `firebase deploy --only firestore:rules`. Until then a modified client can still write orders directly.
+
+Pieces created only in one admin's browser (local custom products) have no server price and will be rejected by the function; create them in Firestore instead.
+
 ## Known limits
 
 - **Order totals and discounts are calculated in the browser.** The rules check the shape of an order but cannot recompute prices or coupon discounts, so a modified client could submit a wrong `totalAmount` or `discountAmount`. Totals should move to a Cloud Function that reads product prices and coupons and writes the order with the Admin SDK; the client-side order create rule can then be removed.
