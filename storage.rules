@@ -4,10 +4,19 @@ rules_version = '2';
 // The only upload in the app is the optional avatar on sign-up
 // (src/pages/Signup.jsx -> user_avatars/{uid}_{timestamp}).
 //
+// Product photos (product_images/) can be written only by admins. Storage rules read
+// the admin flag from Firestore (users/{uid}.role), which needs the cross-service IAM
+// role; `firebase deploy --only storage` offers to grant it the first time.
+//
 // Deploy with:  firebase deploy --only storage
 
 service firebase.storage {
   match /b/{bucket}/o {
+
+    function isAdmin() {
+      return request.auth != null
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.get('role', 'customer') == 'admin';
+    }
 
     match /user_avatars/{fileName} {
       // Avatars are shown publicly (header, reviews).
@@ -19,6 +28,17 @@ service firebase.storage {
         && fileName.matches(request.auth.uid + '_[0-9]+')
         && request.resource.size < 5 * 1024 * 1024
         && request.resource.contentType.matches('image/.*');
+    }
+
+    // Product photos uploaded from the admin dashboard (src/services/imageService.js).
+    match /product_images/{fileName} {
+      allow read: if true;
+
+      allow create, update: if isAdmin()
+        && request.resource.size < 2 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+
+      allow delete: if isAdmin();
     }
 
     // Everything else is denied by default.

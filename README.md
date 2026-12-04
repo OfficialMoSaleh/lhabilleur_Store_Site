@@ -118,6 +118,7 @@ The checks in the React code (`AdminRoute`, the header link, etc.) only hide UI.
 | `users/{uid}` | the owner and admins | the owner (any field except `role`); admins change other users' `role` only |
 | `orders` | the owner and admins | the owner creates their own order; admins change status / courier / tracking or delete |
 | Storage `user_avatars/{uid}_{timestamp}` | anyone | the signed-in owner uploads an image under 5 MB |
+| Storage `product_images/*` | anyone | admins upload images under 2 MB (admin flag read from Firestore) or delete |
 
 Everything else is denied.
 
@@ -143,8 +144,8 @@ Pieces created only in one admin's browser (local custom products) have no serve
 - Coupon validation also runs in the browser, so any signed-in user can read all coupon codes. This would move into the same Cloud Function.
 - Stock is checked and decremented by the `placeOrder` function only for Firestore products that have a `stockQuantity`. Base-catalog products show a deterministic placeholder number and are not limited.
 - The base catalog is a static file (`src/assets/data/products.js`); admin-created or edited products are stored in Firestore and cached in `localStorage`.
-- Product images uploaded by admins are stored as Base64 inside the Firestore document, so large images can hit Firestore's 1 MiB document limit.
-- Store settings: the storefront reads the announcement text (first banner slide) and the maintenance status (pauses checkout). The delivery toggle and free-shipping threshold are still not used.
+- Product photos uploaded by admins go to Cloud Storage (`product_images/`, admin-only writes). Photos saved before this change are Base64 inside the Firestore document; the Atelier Catalog tab shows a one-click button to move them.
+- Store settings: the storefront reads the announcement text (first banner slide) and the maintenance status (pauses checkout). Delivery pricing is configurable: a flat `shippingFee` below `freeShippingThreshold` (subtotal before vouchers); fee 0 keeps delivery free. Pausing the delivery fleet blocks checkout. The server recomputes the same rule.
 - Contact and Services submissions are saved to the Firestore `messages` collection (admins only). Admins read and manage them in the dashboard's Concierge Inbox tab (new / read / replied, reply by email, delete). Visitors can write without signing in, so enable Firebase App Check to limit spam.
 - Customers can cancel an order only while it is `Pending` (Orders page; enforced in `firestore.rules`).
 - There are no automated tests.

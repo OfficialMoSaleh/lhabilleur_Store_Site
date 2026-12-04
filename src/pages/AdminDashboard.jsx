@@ -21,6 +21,7 @@ import {
   updateStoreSettings,
   isBaseCatalogProduct,
 } from '../services/adminService';
+import { uploadProductImage, uploadDataUrl, deleteStorageImage } from '../services/imageService';
 import { getMessages, updateMessageStatus, deleteMessage } from '../services/messageService';
 import {
   getCoupons,
@@ -49,6 +50,7 @@ const AdminDashboard = () => {
     storeStatus: 'online',
     whiteGloveDelivery: 'active',
     freeShippingThreshold: 500,
+    shippingFee: 0,
     announcementText: 'Complimentary White-Glove Delivery Across Egypt & Overseas Commissions',
   });
   const [loading, setLoading] = useState(true);
@@ -630,49 +632,67 @@ const AdminDashboard = () => {
     setIsAddProductOpen(true);
   };
 
-  // Downscale + re-encode the uploaded image before storing it as a Base64 data URL.
-  // Firestore documents are capped at 1 MiB, so a raw phone photo would fail to save.
-  const handleProductImageUpload = (e) => {
+  // Closing the form without saving: remove a photo that was uploaded but never committed.
+  const closeProductForm = () => {
+    if (pendingUploadUrl) deleteStorageImage(pendingUploadUrl);
+    setPendingUploadUrl('');
+    setIsAddProductOpen(false);
+  };
+
+  // Upload the chosen photo to Cloud Storage (compressed first) and keep only its URL
+  // in the product document, so documents stay far below Firestore's 1 MiB limit.
+  const [imageUploading, setImageUploading] = useState(false);
+  const handleProductImageUpload = async (e) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
       toast.error('Please choose an image file');
       return;
     }
-    if (file.size > 12 * 1024 * 1024) {
-      toast.error('Image file must be under 12MB');
+    if (file.size > 15 * 1024 * 1024) {
+      toast.error('Image file must be under 15MB');
       return;
     }
 
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      const MAX = 900;
-      const scale = Math.min(1, MAX / Math.max(img.width, img.height));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      URL.revokeObjectURL(url);
+    setImageUploading(true);
+    try {
+      const url = await uploadProductImage(file);
+      // If the admin replaces an already-uploaded photo before saving, drop the unused one.
+      await deleteStorageImage(pendingUploadUrl);
+      setPendingUploadUrl(url);
+      setProductFormData((prev) => ({ ...prev, imgUrl: url }));
+      toast.success('Photo uploaded. Click "Save to Catalog" to commit.');
+    } catch (err) {
+      console.error('Image upload failed:', err);
+      toast.error(`Photo upload failed${err?.code ? ` (${err.code})` : ''}. Is storage.rules deployed?`);
+    } finally {
+      setImageUploading(false);
+    }
+  };
+  const [pendingUploadUrl, setPendingUploadUrl] = useState('');
 
-      let dataUrl = canvas.toDataURL('image/jpeg', 0.82);
-      if (dataUrl.length > 600 * 1024) dataUrl = canvas.toDataURL('image/jpeg', 0.6);
-      if (dataUrl.length > 700 * 1024) {
-        toast.error('Image is still too large after compression. Use a smaller image or an image URL.');
-        return;
+  // One-click migration of old Base64 photos (stored inside Firestore documents) to Storage.
+  const legacyImageProducts = products.filter((p) => typeof p.imgUrl === 'string' && p.imgUrl.startsWith('data:'));
+  const [migrating, setMigrating] = useState(false);
+  const handleMigrateImages = async () => {
+    setMigrating(true);
+    let done = 0;
+    try {
+      for (const piece of legacyImageProducts) {
+        const url = await uploadDataUrl(piece.imgUrl);
+        const saved = await saveProduct({ ...piece, imgUrl: url });
+        setProducts((prev) => prev.map((p) => (p.id === saved.id ? saved : p)));
+        done += 1;
       }
-      setProductFormData((prev) => ({ ...prev, imgUrl: dataUrl }));
-      toast.success(`Image ready (${Math.round(dataUrl.length / 1024)} KB). Click "Save to Catalog" to commit.`);
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      toast.error('Failed to read image file');
-    };
-    img.src = url;
+      toast.success(`Moved ${done} photo${done === 1 ? '' : 's'} to Cloud Storage`);
+    } catch (err) {
+      console.error('Image migration failed:', err);
+      toast.error(`Migration stopped after ${done} of ${legacyImageProducts.length}${err?.code ? ` (${err.code})` : ''}`);
+    } finally {
+      setMigrating(false);
+    }
   };
 
   // Save Product (Add or Edit) with Cloud Firestore Sync
@@ -708,6 +728,8 @@ const AdminDashboard = () => {
           : `"${saved.productName}" added to Cloud Catalog!`
       );
 
+      if (editingProduct?.imgUrl && editingProduct.imgUrl !== saved.imgUrl) deleteStorageImage(editingProduct.imgUrl);
+      setPendingUploadUrl('');
       setIsAddProductOpen(false);
       setEditingProduct(null);
     } catch (err) {
@@ -1938,6 +1960,20 @@ const AdminDashboard = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3 }}
             >
+              {legacyImageProducts.length > 0 && (
+                <div className="admin__chart-panel" style={{ marginBottom: 16 }}>
+                  <strong className="text-white">
+                    {legacyImageProducts.length} product photo{legacyImageProducts.length === 1 ? ' is' : 's are'} still stored inside Firestore.
+                  </strong>
+                  <p className="text-muted small mb-2">
+                    Move them to Cloud Storage so products load faster and never hit the 1 MiB document limit.
+                    Deploy storage.rules first.
+                  </p>
+                  <button type="button" className="btn btn-sm btn-outline-warning" disabled={migrating} onClick={handleMigrateImages}>
+                    {migrating ? 'Moving photos...' : 'Move photos to Cloud Storage'}
+                  </button>
+                </div>
+              )}
               <div className="admin__chart-panel">
                 <div className="admin__toolbar">
                   <div className="admin__search-box">
@@ -2410,6 +2446,36 @@ const AdminDashboard = () => {
                       </div>
 
                       <div className="p-3 rounded" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid var(--admin-border-subtle)' }}>
+                        <strong className="text-white d-block mb-2">Delivery Pricing</strong>
+                        <div className="row g-3">
+                          <div className="col-md-6">
+                            <label className="admin__form-label">Delivery fee ($) below the threshold</label>
+                            <input
+                              type="number"
+                              min="0"
+                              className="admin__form-input"
+                              value={storeSettings.shippingFee ?? 0}
+                              onChange={(e) => setStoreSettings({ ...storeSettings, shippingFee: Math.max(0, Number(e.target.value) || 0) })}
+                            />
+                          </div>
+                          <div className="col-md-6">
+                            <label className="admin__form-label">Free delivery from subtotal ($)</label>
+                            <input
+                              type="number"
+                              min="0"
+                              className="admin__form-input"
+                              value={storeSettings.freeShippingThreshold ?? 0}
+                              onChange={(e) => setStoreSettings({ ...storeSettings, freeShippingThreshold: Math.max(0, Number(e.target.value) || 0) })}
+                            />
+                          </div>
+                        </div>
+                        <div style={{ color: '#94a3b8', fontSize: '0.78rem' }} className="mt-2">
+                          A fee of 0 keeps delivery free for everyone. The threshold is checked before vouchers.
+                          Pausing the delivery fleet stops checkout.
+                        </div>
+                      </div>
+
+                      <div className="p-3 rounded" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid var(--admin-border-subtle)' }}>
                         <label className="admin__form-label">Store Announcement Banner Text</label>
                         <input
                           type="text"
@@ -2777,7 +2843,7 @@ const AdminDashboard = () => {
       {/* ADD / EDIT PIECE MODAL */}
       <AnimatePresence>
         {isAddProductOpen && (
-          <div className="admin__modal-backdrop" onClick={() => setIsAddProductOpen(false)}>
+          <div className="admin__modal-backdrop" onClick={closeProductForm}>
             <motion.div
               className="admin__modal-content"
               onClick={(e) => e.stopPropagation()}
@@ -2793,7 +2859,7 @@ const AdminDashboard = () => {
                 <button
                   type="button"
                   className="admin__modal-close"
-                  onClick={() => setIsAddProductOpen(false)}
+                  onClick={closeProductForm}
                 >
                   <i className="ri-close-line"></i>
                 </button>
@@ -2919,6 +2985,7 @@ const AdminDashboard = () => {
                         id="pieceImageFileInput"
                         accept="image/*"
                         className="d-none"
+                        disabled={imageUploading}
                         onChange={handleProductImageUpload}
                       />
                       <label
@@ -2926,10 +2993,10 @@ const AdminDashboard = () => {
                         className="btn btn-sm btn-outline-warning d-flex align-items-center gap-2 px-3 py-2 cursor-pointer mb-0"
                         style={{ borderRadius: '8px', cursor: 'pointer' }}
                       >
-                        <i className="ri-upload-cloud-2-line fs-5"></i>
-                        <span>Choose Image from Device</span>
+                        <i className={`${imageUploading ? 'ri-loader-4-line ri-spin' : 'ri-upload-cloud-2-line'} fs-5`}></i>
+                        <span>{imageUploading ? 'Uploading...' : 'Choose Image from Device'}</span>
                       </label>
-                      <span className="text-muted small">PNG, JPG, WEBP, SVG up to 8MB</span>
+                      <span className="text-muted small">PNG, JPG or WEBP up to 15MB (compressed and stored in Cloud Storage)</span>
                     </div>
 
                     {/* Or URL Input */}
@@ -2937,7 +3004,7 @@ const AdminDashboard = () => {
                       <input
                         type="text"
                         className="admin__form-input"
-                        placeholder="Or paste external image link (https://... or data:image/...)"
+                        placeholder="Or paste an external image link (https://...)"
                         value={productFormData.imgUrl}
                         onChange={(e) =>
                           setProductFormData({ ...productFormData, imgUrl: e.target.value })
@@ -2973,7 +3040,9 @@ const AdminDashboard = () => {
                             <span className="text-white small fw-bold d-block">Image Preview Active</span>
                             <span className="text-muted" style={{ fontSize: '0.72rem' }}>
                               {productFormData.imgUrl.startsWith('data:')
-                                ? 'Uploaded File (Ready to Save)'
+                                ? 'Legacy embedded image (use Migrate on the catalog tab)'
+                                : pendingUploadUrl && productFormData.imgUrl === pendingUploadUrl
+                                ? 'Uploaded to Cloud Storage (ready to save)'
                                 : 'Web URL Asset'}
                             </span>
                           </div>
@@ -2996,7 +3065,7 @@ const AdminDashboard = () => {
                   <button
                     type="button"
                     className="btn btn-outline-light"
-                    onClick={() => setIsAddProductOpen(false)}
+                    onClick={closeProductForm}
                   >
                     Cancel
                   </button>

@@ -11,7 +11,17 @@ class OrderError extends Error {}
  * @param {(id:string)=>({id,productName,price,inStock}|null)} lookupProduct  server-side price source
  * @param {object|null} coupon  coupon doc from Firestore (or null)
  */
-function priceOrder(requestedItems, lookupProduct, coupon) {
+function computeShippingFee(subtotal, settings = {}) {
+  const fee = Number(settings.shippingFee) || 0;
+  const threshold = Number(settings.freeShippingThreshold);
+  if (fee <= 0) return 0;
+  if (Number.isFinite(threshold) && threshold > 0 && subtotal >= threshold) return 0;
+  return fee;
+}
+
+function priceOrder(requestedItems, lookupProduct, coupon, settings = {}) {
+  if (settings.storeStatus === 'maintenance') throw new OrderError('The atelier is in maintenance mode. Orders are paused.');
+  if (settings.whiteGloveDelivery === 'paused') throw new OrderError('Delivery is paused right now. Please try again later.');
   if (!Array.isArray(requestedItems) || requestedItems.length === 0 || requestedItems.length > MAX_ITEMS) {
     throw new OrderError('Cart must contain between 1 and 100 items.');
   }
@@ -62,7 +72,8 @@ function priceOrder(requestedItems, lookupProduct, coupon) {
     couponCode = coupon.code;
   }
 
-  return { items, totalQty, subtotal, discountAmount, couponCode, totalAmount: subtotal - discountAmount };
+  const shippingFee = computeShippingFee(subtotal, settings);
+  return { items, totalQty, subtotal, discountAmount, couponCode, shippingFee, totalAmount: subtotal - discountAmount + shippingFee };
 }
 
-module.exports = { priceOrder, OrderError };
+module.exports = { priceOrder, computeShippingFee, OrderError };

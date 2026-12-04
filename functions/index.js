@@ -55,9 +55,12 @@ exports.placeOrder = onCall({ region: 'europe-west1', maxInstances: 10 }, async 
     coupon = { id: q.docs[0].id, ...q.docs[0].data() };
   }
 
+  const settingsSnap = await db.collection('settings').doc('storefront').get();
+  const settings = settingsSnap.exists ? settingsSnap.data() : {};
+
   let priced;
   try {
-    priced = priceOrder(requested, lookup, coupon);
+    priced = priceOrder(requested, lookup, coupon, settings);
   } catch (e) {
     if (e instanceof OrderError) throw new HttpsError('failed-precondition', e.message);
     throw e;
@@ -78,6 +81,7 @@ exports.placeOrder = onCall({ region: 'europe-west1', maxInstances: 10 }, async 
     totalQty: priced.totalQty,
     couponCode: priced.couponCode,
     discountAmount: priced.discountAmount,
+    shippingFee: priced.shippingFee,
     status: 'Pending',
     paymentMethod: 'Cash on Delivery',
     createdAt: new Date().toISOString(),
@@ -99,5 +103,5 @@ exports.placeOrder = onCall({ region: 'europe-west1', maxInstances: 10 }, async 
     if (coupon) tx.update(db.collection('coupons').doc(coupon.id), { usageCount: FieldValue.increment(1) });
   });
 
-  return { id: ref.id, orderNumber, totalAmount: priced.totalAmount, discountAmount: priced.discountAmount };
+  return { id: ref.id, orderNumber, totalAmount: priced.totalAmount, discountAmount: priced.discountAmount, shippingFee: priced.shippingFee };
 });

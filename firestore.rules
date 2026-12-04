@@ -128,7 +128,7 @@ service cloud.firestore {
         && incoming().keys().hasOnly([
              'orderNumber', 'userId', 'userEmail', 'customerName', 'phoneNumber',
              'shippingAddress', 'items', 'totalAmount', 'totalQty', 'couponCode',
-             'discountAmount', 'status', 'paymentMethod', 'createdAt', 'timestamp'
+             'discountAmount', 'shippingFee', 'status', 'paymentMethod', 'createdAt', 'timestamp'
            ])
         && incoming().keys().hasAll([
              'orderNumber', 'userId', 'customerName', 'phoneNumber',
@@ -148,6 +148,8 @@ service cloud.firestore {
         && incoming().totalAmount is number && incoming().totalAmount >= 0
         && (!('discountAmount' in incoming())
             || (incoming().discountAmount is number && incoming().discountAmount >= 0))
+        && (!('shippingFee' in incoming())
+            || (incoming().shippingFee is number && incoming().shippingFee >= 0))
         && (!('couponCode' in incoming())
             || incoming().couponCode == null || incoming().couponCode is string)
         && incoming().createdAt is string

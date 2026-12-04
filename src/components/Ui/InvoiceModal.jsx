@@ -425,7 +425,11 @@ const InvoiceModal = ({ order, isOpen, onClose }) => {
                 )}
                 <div className="invoice__calc-row">
                   <span>White-Glove Delivery:</span>
-                  <span className="text-success fw-bold">FREE</span>
+                  {Number(order.shippingFee) > 0 ? (
+                    <span>${order.shippingFee}</span>
+                  ) : (
+                    <span className="text-success fw-bold">FREE</span>
+                  )}
                 </div>
                 <div className="invoice__calc-row">
                   <span>VAT (14% Included):</span>

@@ -33,6 +33,7 @@ export const createOrder = async ({
   paymentMethod = 'Cash on Delivery',
   couponCode = null,
   discountAmount = 0,
+  shippingFee = 0,
 }) => {
   if (USE_ORDER_FUNCTION) {
     // Only ids and quantities are sent; the server ignores any client-side price.
@@ -71,6 +72,7 @@ export const createOrder = async ({
     totalQty,
     couponCode: couponCode || null,
     discountAmount: Number(discountAmount) || 0,
+    shippingFee: Number(shippingFee) || 0,
     status: 'Pending', // Pending -> Processing -> Shipped -> Delivered
     paymentMethod,
     createdAt: new Date().toISOString(),

@@ -33,3 +33,18 @@ test('stock limit enforced when stockQuantity is present', () => {
   assert.throws(() => priceOrder([{ id: 'a', quantity: 3 }], l, null), OrderError);
   assert.equal(priceOrder([{ id: 'a', quantity: 2 }], l, null).totalAmount, 20);
 });
+
+test('shipping: flat fee below threshold, free at/above, off when fee is 0', () => {
+  const one = [{ id: '02', quantity: 1 }]; // subtotal 100
+  const s = { shippingFee: 40, freeShippingThreshold: 500 };
+  assert.equal(priceOrder(one, lookup, null, s).totalAmount, 140);
+  assert.equal(priceOrder([{ id: '01', quantity: 2 }], lookup, null, s).shippingFee, 0); // 800 >= 500
+  assert.equal(priceOrder(one, lookup, null, { freeShippingThreshold: 500 }).totalAmount, 100); // no fee configured
+  // threshold is checked on the subtotal BEFORE the voucher
+  const v = { code: 'X', active: true, type: 'fixed', value: 400 };
+  assert.equal(priceOrder([{ id: '01', quantity: 2 }], lookup, v, s).totalAmount, 400);
+});
+test('paused delivery / maintenance reject orders', () => {
+  assert.throws(() => priceOrder([{ id: '02', quantity: 1 }], lookup, null, { whiteGloveDelivery: 'paused' }), OrderError);
+  assert.throws(() => priceOrder([{ id: '02', quantity: 1 }], lookup, null, { storeStatus: 'maintenance' }), OrderError);
+});

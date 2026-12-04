@@ -11,6 +11,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase.config';
 import productsCatalog from '../assets/data/products';
+import { deleteStorageImage } from './imageService';
 
 /**
  * Fetches all orders across all customers from Cloud Firestore
@@ -246,7 +247,11 @@ export const saveProduct = async (productData) => {
 export const deleteProduct = async (productId) => {
   try {
     // 1. Delete from Firestore (errors propagate to the admin UI)
-    await deleteDoc(doc(db, 'products', productId));
+    const prodRef = doc(db, 'products', productId);
+    const snap = await getDoc(prodRef);
+    await deleteDoc(prodRef);
+    // Then remove its photo from Storage (best effort).
+    if (snap.exists()) await deleteStorageImage(snap.data().imgUrl);
 
     // 2. Delete from localStorage
     const current = getCustomProducts();
@@ -280,6 +285,7 @@ const DEFAULT_SETTINGS = {
   whiteGloveDelivery: 'active', // 'active' | 'paused'
   automatedInvoicing: 'enabled',
   freeShippingThreshold: 500,
+  shippingFee: 0, // 0 = delivery is free for everyone until the admin sets a fee
   announcementText: 'Complimentary White-Glove Delivery Across Egypt & Overseas Commissions',
 };
 
