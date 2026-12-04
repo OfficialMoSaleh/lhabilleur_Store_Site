@@ -112,26 +112,42 @@ The checks in the React code (`AdminRoute`, the header link, etc.) only hide UI.
 | --- | --- | --- |
 | `products` | anyone | admins |
 | `settings` | anyone | admins |
+| `messages` | admins | anyone can create a Contact/Consultation message (validated fields); admins change `status` or delete |
 | `reviews` | anyone | signed-in users create reviews as themselves (rating 1–5, text up to 2000 chars); admins edit/delete |
 | `coupons` | signed-in users (needed for checkout validation) | admins |
 | `users/{uid}` | the owner and admins | the owner (any field except `role`); admins change other users' `role` only |
 | `orders` | the owner and admins | the owner creates their own order; admins change status / courier / tracking or delete |
 | Storage `user_avatars/{uid}_{timestamp}` | anyone | the signed-in owner uploads an image under 5 MB |
+| Storage `product_images/*` | anyone | admins upload images under 2 MB (admin flag read from Firestore) or delete |
 
 Everything else is denied.
 
 Order creation is validated as far as rules can go: allowed and required fields only, `userId` must be the signed-in user, `status` must be `Pending`, payment method must be cash on delivery, there must be 1–100 items, and totals/discount must be non-negative numbers.
 
+## Server-side order pricing (Cloud Function)
+
+`functions/` contains a callable function, `placeOrder`, that prices orders on the server: the client sends only product ids and quantities, and the function reads prices from Firestore `products` (falling back to the bundled `functions/catalog.json`), applies the coupon from Firestore, and writes the order with the Admin SDK. It is off until you deploy it and flip a flag.
+
+Requires the Firebase **Blaze** plan. Steps, in this order:
+
+1. Seed the `coupons` collection in Firestore (the function only reads coupons from Firestore, not the browser defaults).
+2. `node scripts/export-catalog.js` (re-run whenever `src/assets/data/products.js` changes), then `cd functions && npm install && npm test`.
+3. `firebase deploy --only functions`
+4. In Vercel, set `REACT_APP_USE_ORDER_FUNCTION=true` and redeploy. Place a test order and check the totals.
+5. Only after that works, remove `allow create` from the `orders` rule in `firestore.rules` and run `firebase deploy --only firestore:rules`. Until then a modified client can still write orders directly.
+
+Pieces created only in one admin's browser (local custom products) have no server price and will be rejected by the function; create them in Firestore instead.
+
 ## Known limits
 
 - **Order totals and discounts are calculated in the browser.** The rules check the shape of an order but cannot recompute prices or coupon discounts, so a modified client could submit a wrong `totalAmount` or `discountAmount`. Totals should move to a Cloud Function that reads product prices and coupons and writes the order with the Admin SDK; the client-side order create rule can then be removed.
 - Coupon validation also runs in the browser, so any signed-in user can read all coupon codes. This would move into the same Cloud Function.
-- Stock is not decremented when an order is placed. Products without a stored stock value show a deterministic placeholder number.
+- Stock is checked and decremented by the `placeOrder` function only for Firestore products that have a `stockQuantity`. Base-catalog products show a deterministic placeholder number and are not limited.
 - The base catalog is a static file (`src/assets/data/products.js`); admin-created or edited products are stored in Firestore and cached in `localStorage`.
-- Product images uploaded by admins are stored as Base64 inside the Firestore document, so large images can hit Firestore's 1 MiB document limit.
-- Store settings (status, delivery toggle, announcement) are saved but the storefront does not read them yet.
-- The Contact and Services forms are front-end only; they show a confirmation but send nothing.
-- Customers cannot cancel orders themselves. `cancelUserOrder` exists in `orderService.js` but is not used in the UI, and the rules deny it.
+- Product photos uploaded by admins go to Cloud Storage (`product_images/`, admin-only writes). Photos saved before this change are Base64 inside the Firestore document; the Atelier Catalog tab shows a one-click button to move them.
+- Store settings: the storefront reads the announcement text (first banner slide) and the maintenance status (pauses checkout). Delivery pricing is configurable: a flat `shippingFee` below `freeShippingThreshold` (subtotal before vouchers); fee 0 keeps delivery free. Pausing the delivery fleet blocks checkout. The server recomputes the same rule.
+- Contact and Services submissions are saved to the Firestore `messages` collection (admins only). Admins read and manage them in the dashboard's Concierge Inbox tab (new / read / replied, reply by email, delete). Visitors can write without signing in, so enable Firebase App Check to limit spam.
+- Customers can cancel an order only while it is `Pending` (Orders page; enforced in `firestore.rules`).
 - There are no automated tests.
 
 ## Project structure

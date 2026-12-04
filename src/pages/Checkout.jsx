@@ -10,6 +10,8 @@ import useAuth from '../custom-hooks/useAuth';
 import { cartActions } from '../redux/slices/cartSlice';
 import { createOrder } from '../services/orderService';
 import { validateCoupon } from '../services/couponService';
+import useStoreSettings from '../custom-hooks/useStoreSettings';
+import { computeShippingFee, isDeliveryPaused, isStoreInMaintenance } from '../utils/shipping';
 import ConfirmModal from '../components/Ui/ConfirmModal';
 import { getProductImg, handleImgError } from '../utils/imageHelper';
 
@@ -33,7 +35,13 @@ const Checkout = () => {
   const [discountAmount, setDiscountAmount] = useState(0);
   const [couponLoading, setCouponLoading] = useState(false);
 
-  const finalDueAmount = Math.max(0, totalAmount - discountAmount);
+  const storeSettings = useStoreSettings();
+  const storeOnline = !isStoreInMaintenance(storeSettings);
+  const deliveryPaused = isDeliveryPaused(storeSettings);
+  // Free-delivery threshold is checked on the subtotal before the voucher (same as the server).
+  const shippingFee = computeShippingFee(totalAmount, storeSettings);
+
+  const finalDueAmount = Math.max(0, totalAmount - discountAmount) + shippingFee;
 
   const handleApplyCoupon = async (e) => {
     if (e) e.preventDefault();
@@ -130,6 +138,16 @@ const Checkout = () => {
   const handlePlaceOrder = (e) => {
     if (e) e.preventDefault();
 
+    if (!storeOnline) {
+      toast.warning('The atelier is in maintenance mode. Orders are paused for now.');
+      return;
+    }
+
+    if (deliveryPaused) {
+      toast.warning('Delivery is paused right now. Please try again later.');
+      return;
+    }
+
     if (totalQty === 0) {
       toast.error('Your cart is empty');
       return navigate('/shop');
@@ -178,6 +196,7 @@ const Checkout = () => {
         paymentMethod: 'Cash on Delivery',
         couponCode: appliedCoupon ? appliedCoupon.code : null,
         discountAmount: discountAmount || 0,
+        shippingFee,
       });
 
       // Clear Redux Cart & Local Storage Cart
@@ -431,7 +450,11 @@ const Checkout = () => {
                   )}
                   <div className="d-flex justify-content-between text-white-50 mb-3">
                     <span>Express Delivery:</span>
-                    <span className="text-success fw-bold">FREE</span>
+                    {shippingFee > 0 ? (
+                      <span className="text-white fw-bold">${shippingFee}</span>
+                    ) : (
+                      <span className="text-success fw-bold">FREE</span>
+                    )}
                   </div>
                   <div className="d-flex justify-content-between align-items-center pt-3 border-top mb-4">
                     <h5 className="text-white fw-bold mb-0">Total Due:</h5>
@@ -448,7 +471,7 @@ const Checkout = () => {
                   <button
                     type="button"
                     onClick={handlePlaceOrder}
-                    disabled={loading || totalQty === 0}
+                    disabled={loading || totalQty === 0 || !storeOnline || deliveryPaused}
                     className="checkout__order-btn w-100"
                   >
                     {loading ? (

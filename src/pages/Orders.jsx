@@ -3,8 +3,9 @@ import CommonSection from '../components/Ui/CommonSection';
 import Helmet from '../components/Helmet/Helmet';
 import { Container, Row, Col } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import useAuth from '../custom-hooks/useAuth';
-import { getUserOrders } from '../services/orderService';
+import { getUserOrders, cancelUserOrder } from '../services/orderService';
 import InvoiceModal from '../components/Ui/InvoiceModal';
 import OrderTracker from '../components/Ui/OrderTracker';
 import { getProductImg, handleImgError } from '../utils/imageHelper';
@@ -43,6 +44,17 @@ const Orders = () => {
       isMounted = false;
     };
   }, [currentUser]);
+
+  const handleCancel = async (order) => {
+    if (!window.confirm(`Cancel order #${order.orderNumber}? This cannot be undone.`)) return;
+    try {
+      await cancelUserOrder(order.id);
+      setOrders((prev) => prev.map((o) => (o.id === order.id ? { ...o, status: 'Cancelled' } : o)));
+      toast.success('Order cancelled');
+    } catch {
+      toast.error('Could not cancel this order. It may already be processing.');
+    }
+  };
 
   // Statistics calculation
   const stats = useMemo(() => {
@@ -230,7 +242,7 @@ const Orders = () => {
                     <OrderTracker
                       status={order.status}
                       trackingInfo={{
-                        courierName: order.courierName,
+                        courierName: order.courier || order.courierName,
                         trackingNumber: order.trackingNumber,
                       }}
                       createdAt={order.createdAt}
@@ -279,6 +291,16 @@ const Orders = () => {
                         >
                           <i className="ri-printer-line me-1"></i> Print Invoice
                         </button>
+
+                        {(order.status || 'Pending') === 'Pending' && (
+                          <button
+                            type="button"
+                            className="order__invoice-btn"
+                            onClick={() => handleCancel(order)}
+                          >
+                            <i className="ri-close-circle-line me-1"></i> Cancel Order
+                          </button>
+                        )}
 
                         <span className="badge bg-light text-dark border px-3 py-2 small">
                           <i className="ri-money-dollar-circle-line text-success me-1"></i>

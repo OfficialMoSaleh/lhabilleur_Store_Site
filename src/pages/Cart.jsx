@@ -10,11 +10,16 @@ import { toast } from "react-toastify";
 import ConfirmModal from "../components/Ui/ConfirmModal";
 import RecentlyViewed from "../components/Ui/RecentlyViewed";
 import { getProductImg, handleImgError } from "../utils/imageHelper";
+import useStoreSettings from "../custom-hooks/useStoreSettings";
+import { computeShippingFee } from "../utils/shipping";
 
 function Cart() {
   const cartItems = useSelector((state) => state.cart.cartItems);
   const totalAmount = useSelector((state) => state.cart.totalAmount);
   const totalQuantity = useSelector((state) => state.cart.totalQuantity);
+  const storeSettings = useStoreSettings();
+  const shippingFee = computeShippingFee(totalAmount, storeSettings);
+  const freeShipThreshold = Number(storeSettings.freeShippingThreshold) || 0;
   const dispatch = useDispatch();
 
   const [itemToDelete, setItemToDelete] = useState(null);
@@ -108,12 +113,21 @@ function Cart() {
 
                 <div className="cart__summary-row">
                   <span>Estimated Delivery</span>
-                  <span className="text-success fw-semibold">FREE</span>
+                  {shippingFee > 0 ? (
+                    <span className="fw-semibold text-dark">${shippingFee}</span>
+                  ) : (
+                    <span className="text-success fw-semibold">FREE</span>
+                  )}
                 </div>
+                {shippingFee > 0 && freeShipThreshold > totalAmount && (
+                  <div className="text-muted small mb-2">
+                    Add ${freeShipThreshold - totalAmount} more for free delivery.
+                  </div>
+                )}
 
                 <div className="cart__summary-row total">
                   <span>Estimated Total</span>
-                  <span>${totalAmount}</span>
+                  <span>${totalAmount + shippingFee}</span>
                 </div>
 
                 {/* VIP Privilege Voucher Teaser */}

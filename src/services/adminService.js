@@ -11,6 +11,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase.config';
 import productsCatalog from '../assets/data/products';
+import { deleteStorageImage } from './imageService';
 
 /**
  * Fetches all orders across all customers from Cloud Firestore
@@ -100,7 +101,7 @@ export const getUsersList = async () => {
     return users.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
   } catch (error) {
     console.error('Error fetching users in adminService:', error);
-    return [];
+    throw error;
   }
 };
 
@@ -219,13 +220,9 @@ export const saveProduct = async (productData) => {
       createdAt: productData.createdAt || new Date().toISOString(),
     };
 
-    // 1. Sync to Cloud Firestore
-    try {
-      const prodDoc = doc(db, 'products', id);
-      await setDoc(prodDoc, productWithMeta, { merge: true });
-    } catch (fsErr) {
-      console.warn('Firestore product write skipped/failed, keeping local:', fsErr);
-    }
+    // 1. Sync to Cloud Firestore. Errors must reach the admin: a silent local-only
+    // save would look successful while customers still see the old price/stock.
+    await setDoc(doc(db, 'products', id), productWithMeta, { merge: true });
 
     // 2. Cache in localStorage
     const current = getCustomProducts();
@@ -249,13 +246,12 @@ export const saveProduct = async (productData) => {
  */
 export const deleteProduct = async (productId) => {
   try {
-    // 1. Delete from Firestore
-    try {
-      const prodDoc = doc(db, 'products', productId);
-      await deleteDoc(prodDoc);
-    } catch (fsErr) {
-      console.warn('Firestore product delete skipped/failed:', fsErr);
-    }
+    // 1. Delete from Firestore (errors propagate to the admin UI)
+    const prodRef = doc(db, 'products', productId);
+    const snap = await getDoc(prodRef);
+    await deleteDoc(prodRef);
+    // Then remove its photo from Storage (best effort).
+    if (snap.exists()) await deleteStorageImage(snap.data().imgUrl);
 
     // 2. Delete from localStorage
     const current = getCustomProducts();
@@ -277,6 +273,9 @@ export const deleteProduct = async (productId) => {
 export const saveCustomProduct = saveProduct;
 export const deleteCustomProduct = deleteProduct;
 
+/** True for pieces that ship with the app (src/assets/data/products.js). They cannot be deleted from Firestore. */
+export const isBaseCatalogProduct = (id) => productsCatalog.some((p) => String(p.id) === String(id));
+
 // ==========================================
 // Atelier Storefront Global Settings
 // ==========================================
@@ -286,6 +285,7 @@ const DEFAULT_SETTINGS = {
   whiteGloveDelivery: 'active', // 'active' | 'paused'
   automatedInvoicing: 'enabled',
   freeShippingThreshold: 500,
+  shippingFee: 0, // 0 = delivery is free for everyone until the admin sets a fee
   announcementText: 'Complimentary White-Glove Delivery Across Egypt & Overseas Commissions',
 };
 
@@ -316,13 +316,8 @@ export const updateStoreSettings = async (newSettings) => {
       updatedAt: new Date().toISOString(),
     };
 
-    // 1. Write to Firestore
-    try {
-      const settingsDoc = doc(db, 'settings', 'storefront');
-      await setDoc(settingsDoc, payload, { merge: true });
-    } catch (fsErr) {
-      console.warn('Firestore settings write skipped:', fsErr);
-    }
+    // 1. Write to Firestore (errors propagate to the admin UI)
+    await setDoc(doc(db, 'settings', 'storefront'), payload, { merge: true });
 
     // 2. Cache in localStorage
     localStorage.setItem(STORE_SETTINGS_KEY, JSON.stringify(payload));
