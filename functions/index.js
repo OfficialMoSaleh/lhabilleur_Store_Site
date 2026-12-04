@@ -85,6 +85,16 @@ exports.placeOrder = onCall({ region: 'europe-west1', maxInstances: 10 }, async 
   };
 
   await db.runTransaction(async (tx) => {
+    // Re-read stock inside the transaction so two simultaneous orders cannot oversell.
+    const stockRefs = priced.items
+      .filter((i) => fsProducts.has(i.id) && fsProducts.get(i.id).stockQuantity !== undefined)
+      .map((i) => ({ ref: db.collection('products').doc(i.id), qty: i.quantity, name: i.productName }));
+    const fresh = await Promise.all(stockRefs.map((s) => tx.get(s.ref)));
+    fresh.forEach((snap, n) => {
+      const left = Number(snap.data().stockQuantity);
+      if (left < stockRefs[n].qty) throw new HttpsError('failed-precondition', `Only ${Math.max(0, left)} of ${stockRefs[n].name} left.`);
+    });
+    stockRefs.forEach((s) => tx.update(s.ref, { stockQuantity: FieldValue.increment(-s.qty) }));
     tx.set(ref, order);
     if (coupon) tx.update(db.collection('coupons').doc(coupon.id), { usageCount: FieldValue.increment(1) });
   });

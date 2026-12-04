@@ -160,6 +160,28 @@ service cloud.firestore {
         && incoming().status in orderStatuses();
 
       allow delete: if isAdmin();
+
+      // The owner may cancel their own order, but only while it is still Pending.
+      allow update: if isSelf(resource.data.userId)
+        && resource.data.status == 'Pending'
+        && incoming().status == 'Cancelled'
+        && changedKeys().hasOnly(['status', 'updatedAt']);
+    }
+
+    // ---------- messages (Contact + Services forms) ----------
+    // Anyone may submit (visitors are not signed in); only admins read or manage.
+    match /messages/{messageId} {
+      allow create: if incoming().keys().hasOnly([
+             'type', 'name', 'email', 'phone', 'subject', 'spaceType',
+             'consultationMode', 'message', 'status', 'createdAt', 'serverTime'
+           ])
+        && incoming().type in ['contact', 'consultation']
+        && incoming().name is string && incoming().name.size() > 0 && incoming().name.size() <= 120
+        && incoming().email is string && incoming().email.size() > 0 && incoming().email.size() <= 200
+        && incoming().message is string && incoming().message.size() <= 3000
+        && incoming().status == 'new'
+        && incoming().serverTime == request.time;
+      allow read, update, delete: if isAdmin();
     }
 
     // Everything else is denied by default.

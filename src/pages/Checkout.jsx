@@ -10,6 +10,7 @@ import useAuth from '../custom-hooks/useAuth';
 import { cartActions } from '../redux/slices/cartSlice';
 import { createOrder } from '../services/orderService';
 import { validateCoupon } from '../services/couponService';
+import { getStoreSettings } from '../services/adminService';
 import ConfirmModal from '../components/Ui/ConfirmModal';
 import { getProductImg, handleImgError } from '../utils/imageHelper';
 
@@ -32,6 +33,11 @@ const Checkout = () => {
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [discountAmount, setDiscountAmount] = useState(0);
   const [couponLoading, setCouponLoading] = useState(false);
+
+  const [storeOnline, setStoreOnline] = useState(true);
+  useEffect(() => {
+    getStoreSettings().then((s) => setStoreOnline(s.storeStatus !== 'maintenance'));
+  }, []);
 
   const finalDueAmount = Math.max(0, totalAmount - discountAmount);
 
@@ -129,6 +135,11 @@ const Checkout = () => {
 
   const handlePlaceOrder = (e) => {
     if (e) e.preventDefault();
+
+    if (!storeOnline) {
+      toast.warning('The atelier is in maintenance mode. Orders are paused for now.');
+      return;
+    }
 
     if (totalQty === 0) {
       toast.error('Your cart is empty');

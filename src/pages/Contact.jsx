@@ -3,6 +3,7 @@ import Helmet from '../components/Helmet/Helmet';
 import CommonSection from '../components/Ui/CommonSection';
 import { Container, Row, Col } from 'react-bootstrap';
 import { toast } from 'react-toastify';
+import { submitMessage } from '../services/messageService';
 import '../styles/contact.css';
 
 const showrooms = [
@@ -77,7 +78,7 @@ const Contact = () => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.name.trim() || !formData.email.trim() || !formData.message.trim()) {
       toast.error('Please fill in all required fields.');
@@ -85,13 +86,18 @@ const Contact = () => {
     }
 
     setIsSending(true);
-    setTimeout(() => {
-      setIsSending(false);
+    try {
+      await submitMessage('contact', formData);
       toast.success(
         `Thank you, ${formData.name}! Your message has been routed to our Senior Concierge desk.`
       );
       setFormData({ name: '', email: '', subject: '', message: '' });
-    }, 700);
+    } catch (err) {
+      console.error('Failed to send message:', err);
+      toast.error('Could not send your message. Please try again in a moment.');
+    } finally {
+      setIsSending(false);
+    }
   };
 
   return (

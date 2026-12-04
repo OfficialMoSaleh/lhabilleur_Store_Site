@@ -140,12 +140,12 @@ Pieces created only in one admin's browser (local custom products) have no serve
 
 - **Order totals and discounts are calculated in the browser.** The rules check the shape of an order but cannot recompute prices or coupon discounts, so a modified client could submit a wrong `totalAmount` or `discountAmount`. Totals should move to a Cloud Function that reads product prices and coupons and writes the order with the Admin SDK; the client-side order create rule can then be removed.
 - Coupon validation also runs in the browser, so any signed-in user can read all coupon codes. This would move into the same Cloud Function.
-- Stock is not decremented when an order is placed. Products without a stored stock value show a deterministic placeholder number.
+- Stock is checked and decremented by the `placeOrder` function only for Firestore products that have a `stockQuantity`. Base-catalog products show a deterministic placeholder number and are not limited.
 - The base catalog is a static file (`src/assets/data/products.js`); admin-created or edited products are stored in Firestore and cached in `localStorage`.
 - Product images uploaded by admins are stored as Base64 inside the Firestore document, so large images can hit Firestore's 1 MiB document limit.
-- Store settings (status, delivery toggle, announcement) are saved but the storefront does not read them yet.
-- The Contact and Services forms are front-end only; they show a confirmation but send nothing.
-- Customers cannot cancel orders themselves. `cancelUserOrder` exists in `orderService.js` but is not used in the UI, and the rules deny it.
+- Store settings: the storefront reads the announcement text (first banner slide) and the maintenance status (pauses checkout). The delivery toggle and free-shipping threshold are still not used.
+- Contact and Services submissions are saved to the Firestore `messages` collection (admins only). There is no admin screen for them yet: read them in the Firebase console. Visitors can write without signing in, so enable Firebase App Check to limit spam.
+- Customers can cancel an order only while it is `Pending` (Orders page; enforced in `firestore.rules`).
 - There are no automated tests.
 
 ## Project structure

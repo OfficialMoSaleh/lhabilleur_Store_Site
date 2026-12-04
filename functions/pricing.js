@@ -35,6 +35,10 @@ function priceOrder(requestedItems, lookupProduct, coupon) {
     if (p.inStock === false) throw new OrderError(`${p.productName} is out of stock.`);
     const price = Number(p.price);
     if (!Number.isFinite(price) || price < 0) throw new OrderError(`Product ${id} has no valid price.`);
+    // Stock is enforced only for products that carry a real stockQuantity (Firestore products).
+    if (p.stockQuantity !== undefined && p.stockQuantity !== null && quantity > Number(p.stockQuantity)) {
+      throw new OrderError(`Only ${Math.max(0, Number(p.stockQuantity))} of ${p.productName} left.`);
+    }
     const totalPrice = price * quantity;
     items.push({ id, productName: p.productName, price, quantity, totalPrice });
     subtotal += totalPrice;

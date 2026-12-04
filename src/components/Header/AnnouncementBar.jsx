@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Container } from "react-bootstrap";
 import { toast } from "react-toastify";
+import { getStoreSettings } from "../../services/adminService";
 
 const announcements = [
   {
@@ -42,6 +43,12 @@ const AnnouncementBar = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [customText, setCustomText] = useState("");
+
+  // First slide shows the announcement text saved from the admin dashboard.
+  useEffect(() => {
+    getStoreSettings().then((s) => setCustomText((s.announcementText || "").trim()));
+  }, []);
 
   // Auto-advance every 4.2 seconds unless hovered
   useEffect(() => {
@@ -74,7 +81,10 @@ const AnnouncementBar = () => {
     setTimeout(() => setCopied(false), 2500);
   };
 
-  const current = announcements[currentIndex];
+  const slides = customText
+    ? [{ ...announcements[0], text: customText, linkText: announcements[0].linkText }, ...announcements.slice(1)]
+    : announcements;
+  const current = slides[currentIndex % slides.length];
 
   return (
     <div

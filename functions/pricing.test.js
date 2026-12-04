@@ -27,3 +27,9 @@ test('rejects min-order, inactive, unknown, out-of-stock, bad qty', () => {
   assert.throws(() => priceOrder([{ id: '01', quantity: 1.5 }], lookup, null), OrderError);
   assert.throws(() => priceOrder([], lookup, null), OrderError);
 });
+
+test('stock limit enforced when stockQuantity is present', () => {
+  const l = (id) => ({ id, productName: 'Chair', price: 10, stockQuantity: 2 });
+  assert.throws(() => priceOrder([{ id: 'a', quantity: 3 }], l, null), OrderError);
+  assert.equal(priceOrder([{ id: 'a', quantity: 2 }], l, null).totalAmount, 20);
+});

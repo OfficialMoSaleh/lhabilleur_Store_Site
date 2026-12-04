@@ -124,9 +124,11 @@ export const getUserOrders = async (userId) => {
 export const cancelUserOrder = async (orderId) => {
   try {
     const orderDocRef = doc(db, 'orders', orderId);
+    // firestore.rules only allow the owner to move a Pending order to Cancelled
+    // and to touch nothing but these two fields.
     await updateDoc(orderDocRef, {
       status: 'Cancelled',
-      cancelledAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
     });
     return true;
   } catch (error) {

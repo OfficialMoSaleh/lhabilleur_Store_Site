@@ -3,6 +3,7 @@ import Helmet from '../components/Helmet/Helmet';
 import CommonSection from '../components/Ui/CommonSection';
 import { Container, Row, Col } from 'react-bootstrap';
 import { toast } from 'react-toastify';
+import { submitMessage } from '../services/messageService';
 import '../styles/services.css';
 
 const signatureServices = [
@@ -86,7 +87,7 @@ const Services = () => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.name.trim() || !formData.email.trim()) {
       toast.error('Please provide your name and email address.');
@@ -94,8 +95,8 @@ const Services = () => {
     }
 
     setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
+    try {
+      await submitMessage('consultation', formData);
       toast.success(
         'Thank you! Your VIP consultation request has been received. Our Senior Concierge will contact you within 24 hours.'
       );
@@ -107,7 +108,12 @@ const Services = () => {
         consultationMode: 'Cairo Flagship Showroom (Zamalek)',
         message: '',
       });
-    }, 800);
+    } catch (err) {
+      console.error('Failed to send request:', err);
+      toast.error('Could not send your request. Please try again in a moment.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
