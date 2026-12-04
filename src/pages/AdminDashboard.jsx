@@ -1,9 +1,8 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import Helmet from '../components/Helmet/Helmet';
-import { Container, Row, Col } from 'react-bootstrap';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { toast } from 'react-toastify';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { signOut } from 'firebase/auth';
 import { auth } from '../firebase.config';
 import useAuth from '../custom-hooks/useAuth';
@@ -21,8 +20,10 @@ import {
   updateStoreSettings,
   isBaseCatalogProduct,
 } from '../services/adminService';
-import { uploadProductImage, uploadDataUrl, deleteStorageImage } from '../services/imageService';
+import { uploadProductImage, uploadDataUrl, deleteStorageImage, compressImageToDataUrl } from '../services/imageService';
 import { getMessages, updateMessageStatus, deleteMessage } from '../services/messageService';
+import { getAllReviews, deleteReview } from '../services/reviewService';
+import useLanguage from '../custom-hooks/useLanguage';
 import {
   getCoupons,
   createCoupon,
@@ -30,17 +31,53 @@ import {
   deleteCoupon,
   seedStarterCoupons,
 } from '../services/couponService';
-import OrderTracker from '../components/Ui/OrderTracker';
 import InvoiceModal from '../components/Ui/InvoiceModal';
-import { getProductImg, handleImgError } from '../utils/imageHelper';
+import ConfirmModal from '../components/Ui/ConfirmModal';
+import LiveClock from '../components/Admin/LiveClock';
+import OverviewTab from '../components/Admin/OverviewTab';
+import OrdersTab from '../components/Admin/OrdersTab';
+import ProductsTab from '../components/Admin/ProductsTab';
+import ClientsTab from '../components/Admin/ClientsTab';
+import MessagesTab from '../components/Admin/MessagesTab';
+import SettingsTab from '../components/Admin/SettingsTab';
+import CouponsTab from '../components/Admin/CouponsTab';
+import ReviewsTab from '../components/Admin/ReviewsTab';
+import ProductFormModal from '../components/Admin/ProductFormModal';
+import CourierDispatchModal from '../components/Admin/CourierDispatchModal';
 import '../styles/admin.css';
 
 const AdminDashboard = () => {
   const { currentUser } = useAuth();
+  const { lang, isAr, toggleLanguage, t, tr, categoryLabel } = useLanguage();
+  const statusLabel = (s) => t(`st_${String(s || 'pending').toLowerCase()}`);
+  const errCode = (err) => (err?.code ? ` (${err.code})` : '');
   const navigate = useNavigate();
 
-  // Active Tab: 'overview' | 'orders' | 'products' | 'clients' | 'settings'
+  // Active Tab: 'overview' | 'orders' | 'products' | 'clients' | 'coupons' | 'messages' | 'settings'
   const [activeTab, setActiveTab] = useState('overview');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('lhabilleur_admin_sidebar_collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const toggleSidebarCollapsed = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('lhabilleur_admin_sidebar_collapsed', String(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const handleSelectTab = (tabId) => {
+    setActiveTab(tabId);
+    setMobileMenuOpen(false);
+  };
 
   // Master Data States
   const [orders, setOrders] = useState([]);
@@ -52,6 +89,7 @@ const AdminDashboard = () => {
     freeShippingThreshold: 500,
     shippingFee: 0,
     announcementText: 'Complimentary White-Glove Delivery Across Egypt & Overseas Commissions',
+    announcementTextAr: '',
   });
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -59,18 +97,16 @@ const AdminDashboard = () => {
   // Orders Filter, Date Range & Sorting
   const [orderSearch, setOrderSearch] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState('all');
-  const [orderDateRange, setOrderDateRange] = useState('all'); // 'all' | 'today' | '7d' | 'month'
+  const [orderDateRange, setOrderDateRange] = useState('all');
   const [orderSortBy, setOrderSortBy] = useState('newest');
   const [expandedOrderId, setExpandedOrderId] = useState(null);
-
-  // Bulk Operations State
   const [selectedOrderIds, setSelectedOrderIds] = useState([]);
 
   // Products Filter & Search
   const [productSearch, setProductSearch] = useState('');
   const [productCategoryFilter, setProductCategoryFilter] = useState('all');
 
-  // Chart Timeframe: '7d' | '30d' | '1y'
+  // Chart Timeframe
   const [chartTimeframe, setChartTimeframe] = useState('30d');
 
   // Modals & Drawers
@@ -78,28 +114,74 @@ const AdminDashboard = () => {
   const [isAddProductOpen, setIsAddProductOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [courierDispatchOrder, setCourierDispatchOrder] = useState(null);
-
-  // Courier Dispatch Form State
   const [courierName, setCourierName] = useState('Atelier White-Glove');
   const [trackingNumber, setTrackingNumber] = useState('');
 
-  // Product Form State (for both Add and Edit)
+  // Confirm Modal State
+  const [confirmState, setConfirmState] = useState({
+    isOpen: false,
+    title: '',
+    badge: 'Atelier Action',
+    message: '',
+    confirmText: 'Confirm',
+    confirmVariant: 'primary',
+    icon: 'ri-question-line',
+    isLoading: false,
+    onConfirm: null,
+  });
+
+  const openConfirm = (config) => {
+    setConfirmState({
+      isOpen: true,
+      badge: tr('Atelier Action', 'إجراء الأتيليه'),
+      confirmText: tr('Confirm', 'تأكيد'),
+      confirmVariant: 'primary',
+      icon: 'ri-question-line',
+      isLoading: false,
+      ...config,
+    });
+  };
+
+  const closeConfirm = () => {
+    setConfirmState((prev) => ({ ...prev, isOpen: false, isLoading: false, onConfirm: null }));
+  };
+
+  const runConfirmedAction = async () => {
+    if (!confirmState.onConfirm) return;
+    setConfirmState((prev) => ({ ...prev, isLoading: true }));
+    try {
+      await confirmState.onConfirm();
+      closeConfirm();
+    } catch {
+      setConfirmState((prev) => ({ ...prev, isLoading: false }));
+    }
+  };
+
+  // Product Form State
   const [productFormData, setProductFormData] = useState({
     productName: '',
+    productNameAr: '',
     category: 'sofa',
     price: '',
     material: '',
+    materialAr: '',
     shortDesc: '',
+    shortDescAr: '',
     description: '',
+    descriptionAr: '',
     imgUrl: '',
     stockQuantity: 15,
     inStock: true,
   });
+  const [imageUploading, setImageUploading] = useState(false);
+  const [pendingUploadUrl, setPendingUploadUrl] = useState('');
+  const [migrating, setMigrating] = useState(false);
 
-  // VIP Promo Vouchers State
+  // VIP Promo Vouchers, Reviews & Messages State
   const [coupons, setCoupons] = useState([]);
   const [messages, setMessages] = useState([]);
-  const [messageFilter, setMessageFilter] = useState('all'); // all | new | read | replied
+  const [reviews, setReviews] = useState([]);
+  const [messageFilter, setMessageFilter] = useState('all');
   const [expandedMessageId, setExpandedMessageId] = useState(null);
   const [couponFormData, setCouponFormData] = useState({
     code: '',
@@ -112,6 +194,10 @@ const AdminDashboard = () => {
 
   // Real-time Sound Alert & Radar Chime
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const ordersRef = useRef(orders);
+  useEffect(() => {
+    ordersRef.current = orders;
+  }, [orders]);
 
   const playLuxuryChime = useCallback(() => {
     if (!soundEnabled) return;
@@ -130,105 +216,106 @@ const AdminDashboard = () => {
       gain.connect(ctx.destination);
       osc.start();
       osc.stop(ctx.currentTime + 1.2);
-    } catch (e) {
+    } catch {
       // Audio autoplay policy
     }
   }, [soundEnabled]);
 
-  // Current Live Clock
-  const [currentTime, setCurrentTime] = useState(
-    new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-  );
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentTime(
-        new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-      );
-    }, 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  // Fetch all Admin Data from Firestore & Cloud Services
+  // Fetch all Admin Data
   const loadDashboardData = useCallback(async () => {
     try {
       setRefreshing(true);
-      // A failed section is reported (not silently shown as empty) so a rules or
-      // permission problem is visible instead of looking like "no data".
       const failed = [];
       const safe = (name, fallback) => (err) => {
         console.error(`Admin load failed: ${name}`, err);
         failed.push(name);
         return fallback;
       };
-      const [ordersData, usersData, productsData, settingsData, couponsData, messagesData] = await Promise.all([
-        getAllOrders().catch(safe('orders', [])),
-        getUsersList().catch(safe('clients', [])),
-        getAllProducts().catch(safe('products', [])),
-        getStoreSettings().catch(safe('settings', null)),
-        getCoupons().catch(safe('vouchers', [])),
-        getMessages().catch(safe('messages', [])),
-      ]);
+      const [ordersData, usersData, productsData, settingsData, couponsData, messagesData, reviewsData] =
+        await Promise.all([
+          getAllOrders().catch(safe('orders', [])),
+          getUsersList().catch(safe('clients', [])),
+          getAllProducts().catch(safe('products', [])),
+          getStoreSettings().catch(safe('settings', null)),
+          getCoupons().catch(safe('vouchers', [])),
+          getMessages().catch(safe('messages', [])),
+          getAllReviews().catch(safe('reviews', [])),
+        ]);
       setOrders(ordersData);
       setUsers(usersData);
       setProducts(productsData);
       setCoupons(couponsData);
       setMessages(messagesData);
+      setReviews(reviewsData);
       if (settingsData) setStoreSettings(settingsData);
       if (failed.length) {
-        toast.error(`Could not load: ${failed.join(', ')}. Check you are signed in as admin and the Firestore rules are deployed.`, { autoClose: 9000 });
+        const failedLabels = failed.map((n) =>
+          tr(n, { orders: 'الطلبات', clients: 'العملاء', products: 'المنتجات', settings: 'الإعدادات', vouchers: 'الكوبونات', messages: 'الرسائل', reviews: 'التقييمات' }[n])
+        );
+        toast.error(
+          tr(
+            `Could not load: ${failedLabels.join(', ')}. Check you are signed in as admin and the Firestore rules are deployed.`,
+            `تعذّر تحميل: ${failedLabels.join('، ')}. تأكد من تسجيل الدخول كمدير ومن نشر قواعد Firestore.`
+          ),
+          { autoClose: 9000 }
+        );
       }
     } catch (error) {
       console.error('Failed to load dashboard data:', error);
-      toast.error('Could not refresh store data');
+      toast.error(tr('Could not refresh store data', 'تعذّر تحديث بيانات المتجر'));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [tr]);
 
-  // Live Order Radar (Periodic sync & sound alert on incoming orders)
+  // Live Order Radar (12s polling without resetting interval on every state update)
   useEffect(() => {
     const radar = setInterval(async () => {
       try {
         const freshOrders = await getAllOrders();
-        if (freshOrders && freshOrders.length > orders.length && orders.length > 0) {
+        const prevOrders = ordersRef.current;
+        if (freshOrders && freshOrders.length > prevOrders.length && prevOrders.length > 0) {
           playLuxuryChime();
           const newest = freshOrders[0];
           toast.success(
-            `✨ New Haute-Couture Commission Placed: #${newest.orderNumber || 'ORD'} ($${newest.totalAmount})`,
+            tr(
+              `✨ New Haute-Couture Commission Placed: #${newest.orderNumber || 'ORD'} ($${newest.totalAmount})`,
+              `✨ طلب جديد وصل للتو: #${newest.orderNumber || 'ORD'} ($${newest.totalAmount})`
+            ),
             { autoClose: 7000 }
           );
         }
-        // Keep the table in sync with status changes made by customers (cancellations) or other admins.
         const sig = (list) => list.map((o) => `${o.id}:${o.status}:${o.trackingNumber || ''}`).join('|');
-        if (freshOrders && sig(freshOrders) !== sig(orders)) setOrders(freshOrders);
-      } catch (e) {
+        if (freshOrders && sig(freshOrders) !== sig(prevOrders)) {
+          setOrders(freshOrders);
+        }
+      } catch {
         // silent fallback
       }
     }, 12000);
     return () => clearInterval(radar);
-  }, [orders, playLuxuryChime]);
+  }, [playLuxuryChime, tr]);
 
   useEffect(() => {
     loadDashboardData();
   }, [loadDashboardData]);
 
-  // Master KPI Calculations
+  // Master KPI Calculations (excluding cancelled orders from revenue)
   const stats = useMemo(() => {
-    const totalRevenue = orders.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
+    const activeOrders = orders.filter((o) => (o.status || '').toLowerCase() !== 'cancelled');
+    const totalRevenue = activeOrders.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
     const totalOrdersCount = orders.length;
     const pendingOrdersCount = orders.filter((o) => (o.status || '').toLowerCase() === 'pending').length;
     const processingCount = orders.filter((o) => (o.status || '').toLowerCase() === 'processing').length;
     const shippedCount = orders.filter((o) => (o.status || '').toLowerCase() === 'shipped').length;
     const deliveredCount = orders.filter((o) => (o.status || '').toLowerCase() === 'delivered').length;
     const cancelledCount = orders.filter((o) => (o.status || '').toLowerCase() === 'cancelled').length;
-    const avgOrderValue = totalOrdersCount > 0 ? Math.round(totalRevenue / totalOrdersCount) : 480;
-    const deliveryRate = totalOrdersCount > 0 ? Math.round((deliveredCount / totalOrdersCount) * 100) : 96;
+    const avgOrderValue = activeOrders.length > 0 ? Math.round(totalRevenue / activeOrders.length) : 0;
+    const deliveryRate = totalOrdersCount > 0 ? Math.round((deliveredCount / totalOrdersCount) * 100) : 0;
 
-    // Current Month Revenue
     const now = new Date();
-    const currentMonthOrders = orders.filter((o) => {
+    const currentMonthOrders = activeOrders.filter((o) => {
       if (!o.createdAt) return false;
       const d = new Date(o.createdAt);
       return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
@@ -247,7 +334,7 @@ const AdminDashboard = () => {
       cancelled: cancelledCount,
       avgOrderValue,
       deliveryRate,
-      clients: users.length > 0 ? users.length : 14,
+      clients: users.length,
       products: products.length,
       currentMonthRevenue,
       monthlyGoal,
@@ -255,42 +342,34 @@ const AdminDashboard = () => {
     };
   }, [orders, users, products]);
 
-  // Dynamic Category Sales Breakdown from Real Orders
+  // Dynamic Category Sales Breakdown from Real Non-Cancelled Orders
   const categoryStats = useMemo(() => {
     const categories = {
-      sofa: { name: 'Sofas & Sectionals', revenue: 0, itemsCount: 0, color: 'linear-gradient(90deg, #d4af37, #f59e0b)' },
-      table: { name: 'Dining & Coffee Tables', revenue: 0, itemsCount: 0, color: 'linear-gradient(90deg, #0284c7, #38bdf8)' },
-      chair: { name: 'Armchairs & Lounge', revenue: 0, itemsCount: 0, color: 'linear-gradient(90deg, #059669, #34d399)' },
-      lighting: { name: 'Designer Lighting', revenue: 0, itemsCount: 0, color: 'linear-gradient(90deg, #9333ea, #c084fc)' },
-      decor: { name: 'Home Accents & Decor', revenue: 0, itemsCount: 0, color: 'linear-gradient(90deg, #ec4899, #f43f5e)' },
+      sofa: { name: categoryLabel('sofa'), revenue: 0, itemsCount: 0, color: 'linear-gradient(90deg, #d4af37, #f59e0b)' },
+      table: { name: categoryLabel('table'), revenue: 0, itemsCount: 0, color: 'linear-gradient(90deg, #0284c7, #38bdf8)' },
+      chair: { name: categoryLabel('chair'), revenue: 0, itemsCount: 0, color: 'linear-gradient(90deg, #059669, #34d399)' },
+      lighting: { name: categoryLabel('lighting'), revenue: 0, itemsCount: 0, color: 'linear-gradient(90deg, #9333ea, #c084fc)' },
+      decor: { name: categoryLabel('decor'), revenue: 0, itemsCount: 0, color: 'linear-gradient(90deg, #ec4899, #f43f5e)' },
     };
 
     let totalCategorizedRevenue = 0;
 
-    orders.forEach((ord) => {
-      (ord.items || []).forEach((item) => {
-        const cat = (item.category || 'sofa').toLowerCase();
-        const itemTotal = Number(item.totalPrice || item.price * (item.quantity || 1) || 0);
-        if (categories[cat]) {
-          categories[cat].revenue += itemTotal;
-          categories[cat].itemsCount += item.quantity || 1;
-        } else {
-          categories.sofa.revenue += itemTotal;
-          categories.sofa.itemsCount += item.quantity || 1;
-        }
-        totalCategorizedRevenue += itemTotal;
+    orders
+      .filter((o) => (o.status || '').toLowerCase() !== 'cancelled')
+      .forEach((ord) => {
+        (ord.items || []).forEach((item) => {
+          const cat = (item.category || 'sofa').toLowerCase();
+          const itemTotal = Number(item.totalPrice || item.price * (item.quantity || 1) || 0);
+          if (categories[cat]) {
+            categories[cat].revenue += itemTotal;
+            categories[cat].itemsCount += item.quantity || 1;
+          } else {
+            categories.sofa.revenue += itemTotal;
+            categories.sofa.itemsCount += item.quantity || 1;
+          }
+          totalCategorizedRevenue += itemTotal;
+        });
       });
-    });
-
-    // If orders revenue is zero, provide sensible baseline projection for visual preview
-    if (totalCategorizedRevenue === 0) {
-      return [
-        { key: 'sofa', name: 'Sofas & Sectionals', revenue: 14200, percent: 38, color: categories.sofa.color },
-        { key: 'table', name: 'Dining & Coffee Tables', revenue: 9800, percent: 26, color: categories.table.color },
-        { key: 'chair', name: 'Armchairs & Lounge', revenue: 6400, percent: 18, color: categories.chair.color },
-        { key: 'lighting', name: 'Designer Lighting', revenue: 4200, percent: 12, color: categories.lighting.color },
-      ];
-    }
 
     return Object.entries(categories).map(([key, c]) => ({
       key,
@@ -299,9 +378,9 @@ const AdminDashboard = () => {
       percent: totalCategorizedRevenue > 0 ? Math.round((c.revenue / totalCategorizedRevenue) * 100) : 0,
       color: c.color,
     }));
-  }, [orders]);
+  }, [orders, categoryLabel]);
 
-  // Dynamic Revenue Velocity Chart Calculation based on Actual Orders
+  // Dynamic Revenue Velocity Chart Calculation based on Real Non-Cancelled Orders
   const chartData = useMemo(() => {
     const pointsCount = 6;
     const now = Date.now();
@@ -315,45 +394,36 @@ const AdminDashboard = () => {
     const bucketSize = spanMs / pointsCount;
     const buckets = Array(pointsCount).fill(0);
 
-    orders.forEach((o) => {
-      if (!o.createdAt) return;
-      const orderTime = new Date(o.createdAt).getTime();
-      const diff = now - orderTime;
-      if (diff >= 0 && diff < spanMs) {
-        const bucketIndex = Math.min(
-          pointsCount - 1 - Math.floor(diff / bucketSize),
-          pointsCount - 1
-        );
-        if (bucketIndex >= 0) {
-          buckets[bucketIndex] += Number(o.totalAmount || 0);
+    orders
+      .filter((o) => (o.status || '').toLowerCase() !== 'cancelled')
+      .forEach((o) => {
+        if (!o.createdAt) return;
+        const orderTime = new Date(o.createdAt).getTime();
+        const diff = now - orderTime;
+        if (diff >= 0 && diff < spanMs) {
+          const bucketIndex = Math.min(
+            pointsCount - 1 - Math.floor(diff / bucketSize),
+            pointsCount - 1
+          );
+          if (bucketIndex >= 0) {
+            buckets[bucketIndex] += Number(o.totalAmount || 0);
+          }
         }
-      }
-    });
+      });
 
-    // Fallback baseline curve if very few orders exist
     const hasData = buckets.some((v) => v > 0);
-    const normalizedValues = hasData
-      ? buckets
-      : chartTimeframe === '7d'
-      ? [1200, 2400, 1800, 3200, 4100, 5600]
-      : chartTimeframe === '30d'
-      ? [4200, 6800, 5900, 11200, 16400, 24800]
-      : [18000, 29000, 44000, 62000, 89000, 128000];
-
-    const maxVal = Math.max(...normalizedValues, 1000);
-    const minVal = Math.min(...normalizedValues, 0);
+    const maxVal = Math.max(...buckets, 1);
+    const minVal = Math.min(...buckets, 0);
     const height = 140;
     const baseY = 160;
 
-    // Convert values into SVG coordinate points (x from 40 to 660, y from 160 to 30)
-    const points = normalizedValues.map((val, idx) => {
+    const points = buckets.map((val, idx) => {
       const x = 40 + idx * (620 / (pointsCount - 1));
-      const normalizedRatio = maxVal > minVal ? (val - minVal) / (maxVal - minVal) : 0.5;
+      const normalizedRatio = maxVal > minVal ? (val - minVal) / (maxVal - minVal) : 0;
       const y = Math.round(baseY - normalizedRatio * height + 10);
       return { x, y, val };
     });
 
-    // Build SVG Path
     let linePath = `M ${points[0].x} ${points[0].y}`;
     for (let i = 0; i < points.length - 1; i++) {
       const current = points[i];
@@ -366,19 +436,23 @@ const AdminDashboard = () => {
 
     const labels =
       chartTimeframe === '7d'
-        ? ['D-6', 'D-5', 'D-4', 'D-3', 'D-2', 'Today']
+        ? isAr
+          ? ['ي-6', 'ي-5', 'ي-4', 'ي-3', 'ي-2', 'اليوم']
+          : ['D-6', 'D-5', 'D-4', 'D-3', 'D-2', 'Today']
         : chartTimeframe === '30d'
-        ? ['WK 01', 'WK 02', 'WK 03', 'WK 04', 'WK 05', 'Live Pace']
+        ? isAr
+          ? ['أسبوع 1', 'أسبوع 2', 'أسبوع 3', 'أسبوع 4', 'أسبوع 5', 'الوتيرة الحالية']
+          : ['WK 01', 'WK 02', 'WK 03', 'WK 04', 'WK 05', 'Live Pace']
+        : isAr
+        ? ['ر1', 'ر2', 'ر3', 'ر4', 'ر5', 'ذروة العام']
         : ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Peak Year'];
 
-    return { points, linePath, areaPath, labels };
-  }, [orders, chartTimeframe]);
+    return { hasData, points, linePath, areaPath, labels };
+  }, [orders, chartTimeframe, isAr]);
 
-  // Real-time Status Changer with Courier Intercept
+  // Order Handlers
   const handleStatusSelectChange = async (orderId, newStatus) => {
     const targetOrder = orders.find((o) => o.id === orderId);
-
-    // If changing to Shipped, prompt courier dispatch details
     if (newStatus === 'Shipped') {
       setCourierDispatchOrder(targetOrder);
       setCourierName(targetOrder?.courier || 'Atelier White-Glove');
@@ -391,13 +465,17 @@ const AdminDashboard = () => {
       setOrders((prev) =>
         prev.map((ord) => (ord.id === orderId ? { ...ord, status: newStatus } : ord))
       );
-      toast.success(`Order #${orderId.slice(0, 6)} updated to ${newStatus}`);
+      toast.success(
+        tr(
+          `Order #${orderId.slice(0, 6)} updated to ${statusLabel(newStatus)}`,
+          `تم تحديث الطلب #${orderId.slice(0, 6)} إلى ${statusLabel(newStatus)}`
+        )
+      );
     } catch (err) {
-      toast.error(`Failed to update order status${err?.code ? ` (${err.code})` : ''}`);
+      toast.error(tr(`Failed to update order status${errCode(err)}`, `تعذّر تحديث حالة الطلب${errCode(err)}`));
     }
   };
 
-  // Submit Courier Tracking
   const handleCourierSubmit = async (e) => {
     e.preventDefault();
     if (!courierDispatchOrder) return;
@@ -416,14 +494,19 @@ const AdminDashboard = () => {
         )
       );
 
-      toast.success(`Order #${courierDispatchOrder.orderNumber || courierDispatchOrder.id.slice(0, 6)} dispatched via ${courierName}!`);
+      const ref = courierDispatchOrder.orderNumber || courierDispatchOrder.id.slice(0, 6);
+      toast.success(
+        tr(
+          `Order #${ref} dispatched via ${courierName}!`,
+          `تم شحن الطلب #${ref} عبر ${courierName === 'Atelier White-Glove' ? 'أسطول الأتيليه للتوصيل الفاخر' : courierName}!`
+        )
+      );
       setCourierDispatchOrder(null);
     } catch (err) {
-      toast.error(`Failed to save courier dispatch info${err?.code ? ` (${err.code})` : ''}`);
+      toast.error(tr(`Failed to save courier dispatch info${errCode(err)}`, `تعذّر حفظ بيانات الشحن${errCode(err)}`));
     }
   };
 
-  // Bulk Status Updates
   const handleBulkStatusChange = async (newStatus) => {
     if (selectedOrderIds.length === 0) return;
 
@@ -434,126 +517,36 @@ const AdminDashboard = () => {
           selectedOrderIds.includes(ord.id) ? { ...ord, status: newStatus } : ord
         )
       );
-      toast.success(`Updated ${selectedOrderIds.length} orders to ${newStatus}`);
+      toast.success(
+        tr(
+          `Updated ${selectedOrderIds.length} orders to ${statusLabel(newStatus)}`,
+          `تم تحديث ${selectedOrderIds.length} طلبات إلى ${statusLabel(newStatus)}`
+        )
+      );
       setSelectedOrderIds([]);
     } catch (err) {
-      toast.error(`Bulk update failed${err?.code ? ` (${err.code})` : ''}`);
+      toast.error(tr(`Bulk update failed${errCode(err)}`, `فشل التحديث الجماعي${errCode(err)}`));
     }
   };
 
-  // Toggle Order Selection for Bulk Actions
-  const toggleSelectOrder = (orderId) => {
-    setSelectedOrderIds((prev) =>
-      prev.includes(orderId) ? prev.filter((id) => id !== orderId) : [...prev, orderId]
-    );
-  };
-
-  const handleSelectAllOrders = () => {
-    if (selectedOrderIds.length === filteredOrders.length) {
-      setSelectedOrderIds([]);
-    } else {
-      setSelectedOrderIds(filteredOrders.map((o) => o.id));
-    }
-  };
-
-  // Delete Order Record
-  const handleDeleteOrder = async (orderId, orderNumber) => {
-    if (window.confirm(`Are you sure you want to remove commission record #${orderNumber}?`)) {
-      try {
-        await deleteOrder(orderId);
-        setOrders((prev) => prev.filter((ord) => ord.id !== orderId));
-        setSelectedOrderIds((prev) => prev.filter((id) => id !== orderId));
-        toast.info(`Order #${orderNumber} removed from database`);
-      } catch (err) {
-        toast.error(`Failed to delete order${err?.code ? ` (${err.code})` : ''}`);
-      }
-    }
-  };
-
-  // Export Orders to CSV (handles both all and selected)
-  const handleExportCSV = (exportSelected = false) => {
-    const listToExport = exportSelected
-      ? orders.filter((o) => selectedOrderIds.includes(o.id))
-      : filteredOrders;
-
-    if (listToExport.length === 0) {
-      toast.info('No orders available to export.');
-      return;
-    }
-
-    const headers = [
-      'Order Number',
-      'Date',
-      'Customer Name',
-      'Email',
-      'Phone',
-      'City',
-      'Address',
-      'Total Amount (USD)',
-      'Status',
-      'Courier',
-      'Tracking Number',
-      'Payment Method',
-    ];
-
-    const rows = listToExport.map((o) => [
-      `"${o.orderNumber || o.id}"`,
-      `"${o.createdAt ? new Date(o.createdAt).toLocaleDateString('en-US') : 'N/A'}"`,
-      `"${(o.customerName || '').replace(/"/g, '""')}"`,
-      `"${o.userEmail || o.email || ''}"`,
-      `"${(o.phoneNumber || '').replace(/"/g, '""')}"`,
-      `"${(o.shippingAddress?.city || '').replace(/"/g, '""')}"`,
-      `"${(o.shippingAddress?.address || '').replace(/"/g, '""')}"`,
-      o.totalAmount || 0,
-      `"${o.status || 'Pending'}"`,
-      `"${o.courier || ''}"`,
-      `"${o.trackingNumber || ''}"`,
-      `"${o.paymentMethod || 'COD'}"`,
-    ]);
-
-    const csvContent =
-      'data:text/csv;charset=utf-8,\uFEFF' +
-      [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
-
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute(
-      'download',
-      `LHABILLEUR_Commissions_${new Date().toISOString().slice(0, 10)}.csv`
-    );
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    toast.success(`Exported ${listToExport.length} orders to CSV!`);
-  };
-
-  // Filter & Sort Orders (Search, Status, Date Range, Sort)
   const filteredOrders = useMemo(() => {
     const now = Date.now();
 
     return orders
       .filter((order) => {
-        // Status Filter
         const matchesStatus =
           orderStatusFilter === 'all' ||
           (order.status || '').toLowerCase() === orderStatusFilter.toLowerCase();
 
-        // Date Range Filter
         let matchesDate = true;
         if (orderDateRange !== 'all' && order.createdAt) {
           const orderTime = new Date(order.createdAt).getTime();
           const diffMs = now - orderTime;
-          if (orderDateRange === 'today') {
-            matchesDate = diffMs <= 24 * 60 * 60 * 1000;
-          } else if (orderDateRange === '7d') {
-            matchesDate = diffMs <= 7 * 24 * 60 * 60 * 1000;
-          } else if (orderDateRange === 'month') {
-            matchesDate = diffMs <= 30 * 24 * 60 * 60 * 1000;
-          }
+          if (orderDateRange === 'today') matchesDate = diffMs <= 24 * 60 * 60 * 1000;
+          else if (orderDateRange === '7d') matchesDate = diffMs <= 7 * 24 * 60 * 60 * 1000;
+          else if (orderDateRange === 'month') matchesDate = diffMs <= 30 * 24 * 60 * 60 * 1000;
         }
 
-        // Text Search
         const q = orderSearch.trim().toLowerCase();
         const matchesSearch =
           !q ||
@@ -576,32 +569,129 @@ const AdminDashboard = () => {
       });
   }, [orders, orderStatusFilter, orderDateRange, orderSearch, orderSortBy]);
 
-  // Filter Catalog Products
+  const toggleSelectOrder = (orderId) => {
+    setSelectedOrderIds((prev) =>
+      prev.includes(orderId) ? prev.filter((id) => id !== orderId) : [...prev, orderId]
+    );
+  };
+
+  const handleSelectAllOrders = () => {
+    if (selectedOrderIds.length === filteredOrders.length) {
+      setSelectedOrderIds([]);
+    } else {
+      setSelectedOrderIds(filteredOrders.map((o) => o.id));
+    }
+  };
+
+  const handleDeleteOrder = (orderId, orderNumber) => {
+    openConfirm({
+      title: tr('Archive Commission Record', 'حذف سجل الطلب'),
+      badge: tr('Order Deletion', 'حذف طلب'),
+      message: tr(
+        `Are you sure you want to permanently remove commission record #${orderNumber}?`,
+        `هل أنت متأكد من حذف سجل الطلب #${orderNumber} نهائياً؟`
+      ),
+      confirmText: tr('Remove Order', 'حذف الطلب'),
+      confirmVariant: 'danger',
+      icon: 'ri-delete-bin-line',
+      onConfirm: async () => {
+        try {
+          await deleteOrder(orderId);
+          setOrders((prev) => prev.filter((ord) => ord.id !== orderId));
+          setSelectedOrderIds((prev) => prev.filter((id) => id !== orderId));
+          toast.info(tr(`Order #${orderNumber} removed from database`, `تم حذف الطلب #${orderNumber} من قاعدة البيانات`));
+        } catch (err) {
+          toast.error(tr(`Failed to delete order${errCode(err)}`, `تعذّر حذف الطلب${errCode(err)}`));
+          throw err;
+        }
+      },
+    });
+  };
+
+  const handleExportCSV = (exportSelected = false) => {
+    const listToExport = exportSelected
+      ? orders.filter((o) => selectedOrderIds.includes(o.id))
+      : filteredOrders;
+
+    if (listToExport.length === 0) {
+      toast.info(tr('No orders available to export.', 'لا توجد طلبات للتصدير.'));
+      return;
+    }
+
+    const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+
+    const headers = [
+      tr('Order Number', 'رقم الطلب'),
+      tr('Date', 'التاريخ'),
+      tr('Customer Name', 'اسم العميل'),
+      tr('Email', 'البريد الإلكتروني'),
+      tr('Phone', 'الهاتف'),
+      tr('City', 'المدينة'),
+      tr('Address', 'العنوان'),
+      tr('Total Amount (USD)', 'الإجمالي (دولار)'),
+      tr('Status', 'الحالة'),
+      tr('Courier', 'شركة الشحن'),
+      tr('Tracking Number', 'رقم التتبع'),
+      tr('Payment Method', 'طريقة الدفع'),
+    ];
+
+    const rows = listToExport.map((o) => [
+      escapeCsv(o.orderNumber || o.id),
+      escapeCsv(o.createdAt ? new Date(o.createdAt).toLocaleDateString(isAr ? 'ar-EG' : 'en-US') : tr('N/A', 'غير متاح')),
+      escapeCsv(o.customerName || ''),
+      escapeCsv(o.userEmail || o.email || ''),
+      escapeCsv(o.phoneNumber || ''),
+      escapeCsv(o.shippingAddress?.city || ''),
+      escapeCsv(o.shippingAddress?.address || ''),
+      Number(o.totalAmount || 0),
+      escapeCsv(statusLabel(o.status)),
+      escapeCsv(o.courier || ''),
+      escapeCsv(o.trackingNumber || ''),
+      escapeCsv(o.paymentMethod || 'COD'),
+    ]);
+
+    const csvText = '\uFEFF' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
+    const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `LHABILLEUR_Commissions_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    toast.success(tr(`Exported ${listToExport.length} orders to CSV!`, `تم تصدير ${listToExport.length} طلبات إلى ملف CSV!`));
+  };
+
+  // Catalog Products
   const filteredProducts = useMemo(() => {
     return products.filter((prod) => {
       const matchesCategory =
         productCategoryFilter === 'all' || prod.category === productCategoryFilter;
-
       const q = productSearch.trim().toLowerCase();
       const matchesSearch =
         !q ||
         (prod.productName || '').toLowerCase().includes(q) ||
-        (prod.material || '').toLowerCase().includes(q);
-
+        (prod.productNameAr || '').toLowerCase().includes(q) ||
+        (prod.material || '').toLowerCase().includes(q) ||
+        (prod.materialAr || '').toLowerCase().includes(q);
       return matchesCategory && matchesSearch;
     });
   }, [products, productCategoryFilter, productSearch]);
 
-  // Product Add / Edit Modal Opener
   const openAddProductModal = () => {
     setEditingProduct(null);
     setProductFormData({
       productName: '',
+      productNameAr: '',
       category: 'sofa',
       price: '',
       material: '',
+      materialAr: '',
       shortDesc: '',
+      shortDescAr: '',
       description: '',
+      descriptionAr: '',
       imgUrl: '',
       stockQuantity: 15,
       inStock: true,
@@ -620,11 +710,15 @@ const AdminDashboard = () => {
 
     setProductFormData({
       productName: piece.productName || '',
+      productNameAr: piece.productNameAr || '',
       category: piece.category || 'sofa',
       price: piece.price || '',
       material: piece.material || '',
+      materialAr: piece.materialAr || '',
       shortDesc: piece.shortDesc || '',
+      shortDescAr: piece.shortDescAr || '',
       description: piece.description || '',
+      descriptionAr: piece.descriptionAr || '',
       imgUrl: piece.imgUrl || '',
       stockQuantity: stockQty,
       inStock: piece.inStock !== false && stockQty > 0,
@@ -632,50 +726,59 @@ const AdminDashboard = () => {
     setIsAddProductOpen(true);
   };
 
-  // Closing the form without saving: remove a photo that was uploaded but never committed.
   const closeProductForm = () => {
     if (pendingUploadUrl) deleteStorageImage(pendingUploadUrl);
     setPendingUploadUrl('');
     setIsAddProductOpen(false);
   };
 
-  // Upload the chosen photo to Cloud Storage (compressed first) and keep only its URL
-  // in the product document, so documents stay far below Firestore's 1 MiB limit.
-  const [imageUploading, setImageUploading] = useState(false);
   const handleProductImageUpload = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      toast.error('Please choose an image file');
+      toast.error(tr('Please choose an image file', 'يرجى اختيار ملف صورة'));
       return;
     }
     if (file.size > 15 * 1024 * 1024) {
-      toast.error('Image file must be under 15MB');
+      toast.error(tr('Image file must be under 15MB', 'يجب أن يكون حجم الصورة أقل من 15 ميجابايت'));
       return;
     }
 
     setImageUploading(true);
     try {
       const url = await uploadProductImage(file);
-      // If the admin replaces an already-uploaded photo before saving, drop the unused one.
       await deleteStorageImage(pendingUploadUrl);
       setPendingUploadUrl(url);
       setProductFormData((prev) => ({ ...prev, imgUrl: url }));
-      toast.success('Photo uploaded. Click "Save to Catalog" to commit.');
+      toast.success(
+        tr('Photo uploaded. Click "Save to Catalog" to commit.', 'تم رفع الصورة. اضغط "إضافة للكتالوج" للحفظ.')
+      );
     } catch (err) {
-      console.error('Image upload failed:', err);
-      toast.error(`Photo upload failed${err?.code ? ` (${err.code})` : ''}. Is storage.rules deployed?`);
+      console.warn('Image host upload failed, falling back to compressed inline image:', err);
+      try {
+        const dataUrl = await compressImageToDataUrl(file);
+        setProductFormData((prev) => ({ ...prev, imgUrl: dataUrl }));
+        toast.warning(
+          tr(
+            `Image host unavailable${errCode(err)}; saved compressed preview instead. Click "Save to Catalog" to commit.`,
+            `خدمة رفع الصور غير متاحة${errCode(err)}؛ تم حفظ نسخة مضغوطة بدلاً منه. اضغط "إضافة للكتالوج" للحفظ.`
+          )
+        );
+      } catch (fallbackErr) {
+        console.error('Image compression failed:', fallbackErr);
+        toast.error(tr(`Photo upload failed${errCode(err)}.`, `فشل رفع الصورة${errCode(err)}.`));
+      }
     } finally {
       setImageUploading(false);
     }
   };
-  const [pendingUploadUrl, setPendingUploadUrl] = useState('');
 
-  // One-click migration of old Base64 photos (stored inside Firestore documents) to Storage.
-  const legacyImageProducts = products.filter((p) => typeof p.imgUrl === 'string' && p.imgUrl.startsWith('data:'));
-  const [migrating, setMigrating] = useState(false);
+  const legacyImageProducts = products.filter(
+    (p) => typeof p.imgUrl === 'string' && p.imgUrl.startsWith('data:')
+  );
+
   const handleMigrateImages = async () => {
     setMigrating(true);
     let done = 0;
@@ -686,20 +789,26 @@ const AdminDashboard = () => {
         setProducts((prev) => prev.map((p) => (p.id === saved.id ? saved : p)));
         done += 1;
       }
-      toast.success(`Moved ${done} photo${done === 1 ? '' : 's'} to Cloud Storage`);
+      toast.success(
+        tr(`Moved ${done} photo${done === 1 ? '' : 's'} to the image host`, `تم نقل ${done} صورة إلى خدمة الصور`)
+      );
     } catch (err) {
       console.error('Image migration failed:', err);
-      toast.error(`Migration stopped after ${done} of ${legacyImageProducts.length}${err?.code ? ` (${err.code})` : ''}`);
+      toast.error(
+        tr(
+          `Migration stopped after ${done} of ${legacyImageProducts.length}${errCode(err)}`,
+          `توقف النقل بعد ${done} من ${legacyImageProducts.length}${errCode(err)}`
+        )
+      );
     } finally {
       setMigrating(false);
     }
   };
 
-  // Save Product (Add or Edit) with Cloud Firestore Sync
   const handleProductSubmit = async (e) => {
     e.preventDefault();
     if (!productFormData.productName.trim() || !productFormData.price) {
-      toast.error('Please enter piece title and price');
+      toast.error(tr('Please enter piece title and price', 'يرجى إدخال اسم القطعة والسعر'));
       return;
     }
 
@@ -722,24 +831,27 @@ const AdminDashboard = () => {
         return [saved, ...filtered];
       });
 
+      const savedName = (isAr && saved.productNameAr) || saved.productName;
       toast.success(
         editingProduct
-          ? `"${saved.productName}" updated in Atelier Catalog!`
-          : `"${saved.productName}" added to Cloud Catalog!`
+          ? tr(`"${savedName}" updated in Atelier Catalog!`, `تم تحديث "${savedName}" في كتالوج الأتيليه!`)
+          : tr(`"${savedName}" added to Cloud Catalog!`, `تمت إضافة "${savedName}" إلى الكتالوج!`)
       );
 
-      if (editingProduct?.imgUrl && editingProduct.imgUrl !== saved.imgUrl) deleteStorageImage(editingProduct.imgUrl);
+      if (editingProduct?.imgUrl && editingProduct.imgUrl !== saved.imgUrl) {
+        deleteStorageImage(editingProduct.imgUrl);
+      }
       setPendingUploadUrl('');
       setIsAddProductOpen(false);
       setEditingProduct(null);
     } catch (err) {
-      toast.error(`Failed to save product piece${err?.code ? ` (${err.code})` : ''}`);
+      toast.error(tr(`Failed to save product piece${errCode(err)}`, `تعذّر حفظ القطعة${errCode(err)}`));
     }
   };
 
-  // Quick Stock Toggle directly on Product Card
   const handleToggleStock = async (piece) => {
-    const currentQty = piece.stockQuantity !== undefined ? piece.stockQuantity : piece.stock !== undefined ? piece.stock : 10;
+    const currentQty =
+      piece.stockQuantity !== undefined ? piece.stockQuantity : piece.stock !== undefined ? piece.stock : 10;
     const isCurrentlyInStock = piece.inStock !== false && currentQty > 0;
     const updatedStatus = !isCurrentlyInStock;
     const newStockQty = updatedStatus ? (currentQty > 0 ? currentQty : 10) : 0;
@@ -753,51 +865,116 @@ const AdminDashboard = () => {
       };
       await saveProduct(updatedPiece);
       setProducts((prev) => prev.map((p) => (p.id === piece.id ? updatedPiece : p)));
+      const pieceName = (isAr && piece.productNameAr) || piece.productName;
       toast.info(
-        `"${piece.productName}" is now ${updatedStatus ? `In Stock (${newStockQty} units)` : 'Out of Stock'}`
+        tr(
+          `"${pieceName}" is now ${updatedStatus ? `In Stock (${newStockQty} units)` : 'Out of Stock'}`,
+          `"${pieceName}" الآن ${updatedStatus ? `متوفر (${newStockQty} وحدة)` : 'نفذت الكمية'}`
+        )
       );
     } catch (err) {
-      toast.error(`Failed to update stock status${err?.code ? ` (${err.code})` : ''}`);
+      toast.error(tr(`Failed to update stock status${errCode(err)}`, `تعذّر تحديث حالة المخزون${errCode(err)}`));
     }
   };
 
-  // Delete Piece
-  const handleDeletePiece = async (id, name) => {
+  const handleQuickUpdateProduct = async (piece, updates) => {
+    try {
+      const nextStock =
+        updates.stockQuantity !== undefined
+          ? Math.max(0, Number(updates.stockQuantity))
+          : piece.stockQuantity ?? piece.stock ?? 0;
+      const updatedPiece = {
+        ...piece,
+        ...updates,
+        stockQuantity: nextStock,
+        stock: nextStock,
+        inStock: nextStock > 0,
+      };
+      const saved = await saveProduct(updatedPiece);
+      setProducts((prev) => prev.map((p) => (p.id === saved.id ? saved : p)));
+      const savedName = (isAr && saved.productNameAr) || saved.productName;
+      toast.success(tr(`Updated "${savedName}"`, `تم تحديث "${savedName}"`));
+    } catch (err) {
+      toast.error(tr(`Quick update failed${errCode(err)}`, `فشل التحديث السريع${errCode(err)}`));
+    }
+  };
+
+  const handleDeleteReview = (rev) => {
+    openConfirm({
+      title: tr('Delete Customer Review', 'حذف تقييم العميل'),
+      badge: tr('Review Moderation', 'إدارة التقييمات'),
+      message: tr(
+        `Remove review by ${rev.userName || 'Verified Member'}?`,
+        `حذف تقييم ${rev.userName || 'عضو موثق'}؟`
+      ),
+      confirmText: tr('Delete Review', 'حذف التقييم'),
+      confirmVariant: 'danger',
+      icon: 'ri-delete-bin-line',
+      onConfirm: async () => {
+        try {
+          await deleteReview(rev.id);
+          setReviews((prev) => prev.filter((r) => r.id !== rev.id));
+          toast.info(tr('Review deleted', 'تم حذف التقييم'));
+        } catch (err) {
+          toast.error(tr(`Failed to delete review${errCode(err)}`, `تعذّر حذف التقييم${errCode(err)}`));
+          throw err;
+        }
+      },
+    });
+  };
+
+  const handleDeletePiece = (id, name) => {
     if (isBaseCatalogProduct(id)) {
-      toast.warning(`"${name}" ships with the app and would reappear. Mark it Out of Stock instead.`);
+      toast.warning(
+        tr(
+          `"${name}" ships with the app and would reappear. Mark it Out of Stock instead.`,
+          `"${name}" قطعة أساسية في التطبيق وستظهر مجدداً. حدّدها كنافذة من المخزون بدلاً من حذفها.`
+        )
+      );
       return;
     }
-    if (window.confirm(`Delete "${name}" from atelier catalog?`)) {
-      try {
-        await deleteProduct(id);
-        setProducts((prev) => prev.filter((p) => p.id !== id));
-        toast.info(`"${name}" removed from catalog`);
-      } catch (err) {
-        toast.error(`Failed to delete piece${err?.code ? ` (${err.code})` : ''}`);
-      }
-    }
+    openConfirm({
+      title: tr('Delete Atelier Piece', 'حذف قطعة من الأتيليه'),
+      badge: tr('Catalog Removal', 'إزالة من الكتالوج'),
+      message: tr(
+        `Are you sure you want to delete "${name}" from the atelier catalog?`,
+        `هل أنت متأكد من حذف "${name}" من كتالوج الأتيليه؟`
+      ),
+      confirmText: tr('Delete Piece', 'حذف القطعة'),
+      confirmVariant: 'danger',
+      icon: 'ri-delete-bin-line',
+      onConfirm: async () => {
+        try {
+          await deleteProduct(id);
+          setProducts((prev) => prev.filter((p) => p.id !== id));
+          toast.info(tr(`"${name}" removed from catalog`, `تمت إزالة "${name}" من الكتالوج`));
+        } catch (err) {
+          toast.error(tr(`Failed to delete piece${errCode(err)}`, `تعذّر حذف القطعة${errCode(err)}`));
+          throw err;
+        }
+      },
+    });
   };
 
-  // Save Storefront Settings
+  // Settings
   const handleSettingsSubmit = async (e) => {
     e.preventDefault();
     try {
       const updated = await updateStoreSettings(storeSettings);
       setStoreSettings(updated);
-      toast.success('Atelier Storefront settings saved and synchronized!');
+      toast.success(tr('Atelier Storefront settings saved and synchronized!', 'تم حفظ إعدادات المتجر ومزامنتها!'));
     } catch (err) {
-      toast.error(`Failed to save store settings${err?.code ? ` (${err.code})` : ''}`);
+      toast.error(tr(`Failed to save store settings${errCode(err)}`, `تعذّر حفظ إعدادات المتجر${errCode(err)}`));
     }
   };
 
-
-  // Concierge inbox (Contact + Services submissions)
+  // Concierge Inbox
   const handleMessageStatus = async (msg, status) => {
     try {
       await updateMessageStatus(msg.id, status);
       setMessages((prev) => prev.map((m) => (m.id === msg.id ? { ...m, status } : m)));
     } catch (err) {
-      toast.error(`Failed to update message${err?.code ? ` (${err.code})` : ''}`);
+      toast.error(tr(`Failed to update message${errCode(err)}`, `تعذّر تحديث الرسالة${errCode(err)}`));
     }
   };
 
@@ -807,40 +984,58 @@ const AdminDashboard = () => {
     if (opening && msg.status === 'new') handleMessageStatus(msg, 'read');
   };
 
-  const handleDeleteMessage = async (msg) => {
-    if (!window.confirm(`Delete the message from ${msg.name || msg.email}? This cannot be undone.`)) return;
-    try {
-      await deleteMessage(msg.id);
-      setMessages((prev) => prev.filter((m) => m.id !== msg.id));
-      toast.info('Message deleted');
-    } catch (err) {
-      toast.error(`Failed to delete message${err?.code ? ` (${err.code})` : ''}`);
-    }
+  const handleDeleteMessage = (msg) => {
+    openConfirm({
+      title: tr('Delete Concierge Message', 'حذف رسالة الكونسيرج'),
+      badge: tr('Inbox Cleanup', 'تنظيف الصندوق'),
+      message: tr(
+        `Delete the message from ${msg.name || msg.email}? This cannot be undone.`,
+        `حذف الرسالة المرسلة من ${msg.name || msg.email}؟ لا يمكن التراجع عن هذا الإجراء.`
+      ),
+      confirmText: tr('Delete Message', 'حذف الرسالة'),
+      confirmVariant: 'danger',
+      icon: 'ri-mail-close-line',
+      onConfirm: async () => {
+        try {
+          await deleteMessage(msg.id);
+          setMessages((prev) => prev.filter((m) => m.id !== msg.id));
+          toast.info(tr('Message deleted', 'تم حذف الرسالة'));
+        } catch (err) {
+          toast.error(tr(`Failed to delete message${errCode(err)}`, `تعذّر حذف الرسالة${errCode(err)}`));
+          throw err;
+        }
+      },
+    });
   };
 
   const visibleMessages = messages.filter((m) => messageFilter === 'all' || m.status === messageFilter);
 
-  // Direct Admin Logout
-  const handleAdminLogout = async () => {
-    if (window.confirm('Sign out from Atelier Command Center?')) {
-      try {
-        await signOut(auth);
-        toast.info('Signed out of Command Center');
-        navigate('/login');
-      } catch {
-        toast.error('Sign out error');
-      }
-    }
+  // Admin Logout
+  const handleAdminLogout = () => {
+    openConfirm({
+      title: tr('Sign Out', 'تسجيل الخروج'),
+      badge: tr('Command Center', 'مركز التحكم'),
+      message: tr('Sign out from Atelier Command Center?', 'هل تريد تسجيل الخروج من مركز تحكم الأتيليه؟'),
+      confirmText: tr('Sign Out', 'تسجيل الخروج'),
+      confirmVariant: 'warning',
+      icon: 'ri-logout-box-r-line',
+      onConfirm: async () => {
+        try {
+          await signOut(auth);
+          toast.info(tr('Signed out of Command Center', 'تم تسجيل الخروج من مركز التحكم'));
+          navigate('/login');
+        } catch (err) {
+          toast.error(tr('Sign out error', 'حدث خطأ أثناء تسجيل الخروج'));
+          throw err;
+        }
+      },
+    });
   };
 
-  // Client Lifetime Analytics (LTV & Order History Aggregation)
+  // Client Profiles
   const clientProfiles = useMemo(() => {
     return users.map((usr) => {
-      // Match by uid (orders always carry userId). Matching by display name would merge
-      // two different customers who share a name.
       const clientOrders = orders.filter((o) => o.userId === usr.id);
-
-      // Cancelled orders are not revenue.
       const totalSpent = clientOrders
         .filter((o) => (o.status || '').toLowerCase() !== 'cancelled')
         .reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
@@ -851,42 +1046,53 @@ const AdminDashboard = () => {
       if (totalSpent >= 2000 || usr.role === 'admin') tier = 'Royal Patron';
       else if (totalSpent >= 500) tier = 'Esteemed Patron';
 
-      return {
-        ...usr,
-        totalSpent,
-        ordersCount,
-        latestOrder,
-        tier,
-      };
+      return { ...usr, totalSpent, ordersCount, latestOrder, tier };
     });
   }, [users, orders]);
 
-  // Handle toggling user role between Admin and Customer
-  const handleToggleUserRole = async (usr) => {
+  const handleToggleUserRole = (usr) => {
     const isCurrentlyAdmin = usr.role === 'admin';
     const newRole = isCurrentlyAdmin ? 'customer' : 'admin';
-    const promptMsg = isCurrentlyAdmin
-      ? `Revoke Admin access for ${usr.displayName || usr.email}?`
-      : `Promote ${usr.displayName || usr.email} to Atelier Administrator?`;
-
-    if (!window.confirm(promptMsg)) return;
-
-    try {
-      await updateUserRole(usr.id, newRole);
-      setUsers((prev) =>
-        prev.map((u) => (u.id === usr.id ? { ...u, role: newRole } : u))
-      );
-      toast.success(`Role updated successfully to ${newRole}!`);
-    } catch (err) {
-      toast.error('Failed to update user role.');
-    }
+    openConfirm({
+      title: isCurrentlyAdmin
+        ? tr('Revoke Admin Access', 'إلغاء صلاحية المدير')
+        : tr('Promote to Administrator', 'ترقية إلى مدير'),
+      badge: tr('Role Management', 'إدارة الصلاحيات'),
+      message: isCurrentlyAdmin
+        ? tr(
+            `Revoke Admin access for ${usr.displayName || usr.email}?`,
+            `إلغاء صلاحية المدير عن ${usr.displayName || usr.email}؟`
+          )
+        : tr(
+            `Promote ${usr.displayName || usr.email} to Atelier Administrator?`,
+            `ترقية ${usr.displayName || usr.email} إلى مدير للأتيليه؟`
+          ),
+      confirmText: isCurrentlyAdmin
+        ? tr('Revoke Access', 'إلغاء الصلاحية')
+        : tr('Grant Admin Role', 'منح صلاحية المدير'),
+      confirmVariant: isCurrentlyAdmin ? 'danger' : 'warning',
+      icon: 'ri-shield-user-line',
+      onConfirm: async () => {
+        try {
+          await updateUserRole(usr.id, newRole);
+          setUsers((prev) =>
+            prev.map((u) => (u.id === usr.id ? { ...u, role: newRole } : u))
+          );
+          const roleName = newRole === 'admin' ? t('cli_admin') : t('cli_customer');
+          toast.success(tr(`Role updated successfully to ${roleName}!`, `تم تحديث الصلاحية إلى ${roleName} بنجاح!`));
+        } catch (err) {
+          toast.error(tr('Failed to update user role.', 'تعذّر تحديث صلاحية المستخدم.'));
+          throw err;
+        }
+      },
+    });
   };
 
-  // Coupon Management Handlers
+  // Coupons
   const handleCreateCoupon = async (e) => {
     e.preventDefault();
     if (!couponFormData.code.trim()) {
-      toast.error('Please enter a voucher code');
+      toast.error(tr('Please enter a voucher code', 'يرجى إدخال كود الكوبون'));
       return;
     }
     try {
@@ -900,9 +1106,9 @@ const AdminDashboard = () => {
         maxDiscount: 250,
         description: '',
       });
-      toast.success(`VIP Voucher "${created.code}" created successfully!`);
+      toast.success(tr(`VIP Voucher "${created.code}" created successfully!`, `تم إنشاء الكوبون "${created.code}" بنجاح!`));
     } catch (err) {
-      toast.error(err.message || 'Failed to create voucher');
+      toast.error(err.message || tr('Failed to create voucher', 'تعذّر إنشاء الكوبون'));
     }
   };
 
@@ -912,28 +1118,51 @@ const AdminDashboard = () => {
       setCoupons((prev) =>
         prev.map((c) => (c.id === coupon.id ? { ...c, active: updatedStatus } : c))
       );
-      toast.info(`Voucher "${coupon.code}" is now ${updatedStatus ? 'ACTIVE' : 'PAUSED'}.`);
+      toast.info(
+        tr(
+          `Voucher "${coupon.code}" is now ${updatedStatus ? 'ACTIVE' : 'PAUSED'}.`,
+          `الكوبون "${coupon.code}" الآن ${updatedStatus ? 'نشط' : 'متوقف'}.`
+        )
+      );
     } catch (err) {
-      toast.error(`Failed to toggle voucher status${err?.code ? ` (${err.code})` : ''}`);
+      toast.error(tr(`Failed to toggle voucher status${errCode(err)}`, `تعذّر تغيير حالة الكوبون${errCode(err)}`));
     }
   };
 
-  const handleDeleteCoupon = async (coupon) => {
-    if (!window.confirm(`Permanently remove VIP Voucher "${coupon.code}"?`)) return;
+  const handleDeleteCoupon = (coupon) => {
+    openConfirm({
+      title: tr('Delete VIP Voucher', 'حذف الكوبون'),
+      badge: tr('Voucher Removal', 'إزالة كوبون'),
+      message: tr(`Permanently remove VIP Voucher "${coupon.code}"?`, `حذف الكوبون "${coupon.code}" نهائياً؟`),
+      confirmText: tr('Remove Voucher', 'حذف الكوبون'),
+      confirmVariant: 'danger',
+      icon: 'ri-coupon-3-line',
+      onConfirm: async () => {
+        try {
+          await deleteCoupon(coupon.id);
+          setCoupons((prev) => prev.filter((c) => c.id !== coupon.id));
+          toast.success(tr(`Voucher "${coupon.code}" removed.`, `تم حذف الكوبون "${coupon.code}".`));
+        } catch (err) {
+          toast.error(tr(`Failed to remove voucher${errCode(err)}`, `تعذّر حذف الكوبون${errCode(err)}`));
+          throw err;
+        }
+      },
+    });
+  };
+
+  const handleSeedCoupons = async () => {
     try {
-      await deleteCoupon(coupon.id);
-      setCoupons((prev) => prev.filter((c) => c.id !== coupon.id));
-      toast.success(`Voucher "${coupon.code}" removed.`);
+      setCoupons(await seedStarterCoupons());
+      toast.success(tr('Starter vouchers imported', 'تم استيراد الكوبونات الافتراضية'));
     } catch (err) {
-      toast.error(`Failed to remove voucher${err?.code ? ` (${err.code})` : ''}`);
+      toast.error(tr(`Import failed${errCode(err)}`, `فشل الاستيراد${errCode(err)}`));
     }
   };
 
   const formatDate = (dateString) => {
-    if (!dateString) return 'Recent';
+    if (!dateString) return tr('Recent', 'حديثاً');
     try {
-      const d = new Date(dateString);
-      return d.toLocaleDateString('en-US', {
+      return new Date(dateString).toLocaleDateString(isAr ? 'ar-EG' : 'en-US', {
         month: 'short',
         day: 'numeric',
         year: 'numeric',
@@ -944,2219 +1173,471 @@ const AdminDashboard = () => {
   };
 
   const getRelativeTime = (dateString) => {
-    if (!dateString) return 'Just now';
+    if (!dateString) return tr('Just now', 'الآن');
     try {
       const diffMs = Date.now() - new Date(dateString).getTime();
       const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
-      if (diffHours < 1) return 'Just now';
-      if (diffHours < 24) return `${diffHours}h ago`;
+      if (diffHours < 1) return tr('Just now', 'الآن');
+      if (diffHours < 24) return tr(`${diffHours}h ago`, `منذ ${diffHours} ساعة`);
       const diffDays = Math.floor(diffHours / 24);
-      return `${diffDays}d ago`;
+      return tr(`${diffDays}d ago`, `منذ ${diffDays} يوم`);
     } catch {
-      return 'Recently';
+      return tr('Recently', 'مؤخراً');
     }
   };
 
+  const unreadMessagesCount = messages.filter((m) => m.status === 'new').length;
+  const activeCouponsCount = coupons.filter((c) => c.active).length;
+
+  const navSections = [
+    {
+      label: t('admin_group_analytics'),
+      items: [
+        { id: 'overview', title: t('admin_tab_overview'), icon: 'ri-dashboard-3-line' },
+      ],
+    },
+    {
+      label: t('admin_group_operations'),
+      items: [
+        { id: 'orders', title: t('admin_tab_orders'), icon: 'ri-shopping-cart-2-line', badge: stats.pending > 0 ? stats.pending : stats.orders },
+        { id: 'products', title: t('admin_tab_products'), icon: 'ri-archive-line', badge: stats.products },
+        { id: 'clients', title: t('admin_tab_clients'), icon: 'ri-user-star-line', badge: stats.clients },
+      ],
+    },
+    {
+      label: t('admin_group_growth'),
+      items: [
+        { id: 'reviews', title: t('admin_tab_reviews'), icon: 'ri-star-smile-line', badge: reviews.length },
+        { id: 'coupons', title: t('admin_tab_coupons'), icon: 'ri-coupon-3-line', badge: activeCouponsCount },
+        { id: 'messages', title: t('admin_tab_messages'), icon: 'ri-mail-line', badge: unreadMessagesCount || null },
+      ],
+    },
+    {
+      label: t('admin_group_system'),
+      items: [
+        { id: 'settings', title: t('admin_tab_settings'), icon: 'ri-settings-4-line' },
+      ],
+    },
+  ];
+
+  const activeSectionMeta = {
+    overview: { title: t('admin_title_overview'), subtitle: t('admin_sub_overview') },
+    orders: { title: t('admin_title_orders'), subtitle: t('admin_sub_orders') },
+    products: { title: t('admin_title_products'), subtitle: t('admin_sub_products') },
+    clients: { title: t('admin_title_clients'), subtitle: t('admin_sub_clients') },
+    reviews: { title: t('admin_title_reviews'), subtitle: t('admin_sub_reviews') },
+    coupons: { title: t('admin_title_coupons'), subtitle: t('admin_sub_coupons') },
+    messages: { title: t('admin_title_messages'), subtitle: t('admin_sub_messages') },
+    settings: { title: t('admin_title_settings'), subtitle: t('admin_sub_settings') },
+  }[activeTab];
+
   return (
-    <Helmet title="Atelier Command Center | L'HABILLEUR Admin">
-      <div className="admin__dashboard">
-        <Container fluid="xl">
-          {/* Executive Welcome Banner */}
-          <div className="admin__welcome-banner">
-            <div className="admin__banner-content">
-              <div>
-                <div className="admin__director-badge">
-                  <i className="ri-vip-crown-fill"></i> Master Atelier Director
+    <Helmet title={tr('Atelier Command Center', 'مركز تحكم الأتيليه')}>
+      <div className="admin__dashboard p-0">
+        <div className="admin__shell">
+          {/* Mobile Drawer Backdrop */}
+          <div
+            className={`admin__sidebar-backdrop ${mobileMenuOpen ? 'open' : ''}`}
+            onClick={() => setMobileMenuOpen(false)}
+          />
+
+          {/* Left Navigation Sidebar (Collapsible on Desktop, Slide-Over Drawer on Mobile) */}
+          <aside
+            className={`admin__sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${
+              mobileMenuOpen ? 'mobile-open' : ''
+            }`}
+            aria-label={tr('Admin Navigation', 'قائمة الإدارة')}
+          >
+            <div className="admin__brand-block">
+              <div className="d-flex align-items-center gap-2 min-w-0">
+                <div className="admin__brand-logo-mark" title={tr("L'HABILLEUR Atelier", 'أتيليه لابييه')}>
+                  L&apos;
                 </div>
-                <h1 className="admin__director-title">
-                  Command Center &bull; <span>Director {currentUser?.displayName || 'Administrator'}</span>
-                </h1>
-                <p className="admin__director-desc">
-                  <span className="admin__status-online">
-                    <span className="admin__live-dot"></span> Firestore Realtime Node Active
-                  </span>
-                  <span>&bull;</span>
-                  <span>SYSTEM CLOCK: {currentTime}</span>
-                  <span>&bull;</span>
-                  <span>Store Status: <strong style={{ color: storeSettings.storeStatus === 'online' ? '#34d399' : '#fbbf24' }}>{storeSettings.storeStatus.toUpperCase()}</strong></span>
-                </p>
+                {!sidebarCollapsed && (
+                  <div className="min-w-0">
+                    <div className="admin__brand-kicker">{t('admin_kicker')}</div>
+                    <h2 className="admin__brand-name">{t('admin_brand')}</h2>
+                  </div>
+                )}
               </div>
 
-              {/* Quick Summary Pill Strip & Logout */}
-              <div className="d-flex align-items-center gap-3 flex-wrap">
-                <div className="admin__banner-stats-pill">
-                  <div className="admin__pill-item">
-                    <span className="admin__pill-label">Average Commission</span>
-                    <span className="admin__pill-val">${stats.avgOrderValue}</span>
+              <button
+                type="button"
+                className="admin__sidebar-toggle desktop-only"
+                onClick={toggleSidebarCollapsed}
+                title={sidebarCollapsed ? tr('Expand sidebar', 'توسيع القائمة') : tr('Collapse sidebar', 'طي القائمة')}
+                aria-label={sidebarCollapsed ? tr('Expand sidebar', 'توسيع القائمة') : tr('Collapse sidebar', 'طي القائمة')}
+              >
+                <i className={sidebarCollapsed ? 'ri-menu-unfold-line' : 'ri-menu-fold-line'}></i>
+              </button>
+
+              <button
+                type="button"
+                className="admin__sidebar-toggle d-lg-none"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label={tr('Close navigation menu', 'إغلاق القائمة')}
+              >
+                <i className="ri-close-line"></i>
+              </button>
+            </div>
+
+            <nav className="admin__sidebar-nav">
+              {navSections.map((group) => (
+                <div key={group.label}>
+                  <div className="admin__nav-group-label">{group.label}</div>
+                  {group.items.map((item) => {
+                    const hasBadge = item.badge !== undefined && item.badge !== null;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={`admin__nav-item ${activeTab === item.id ? 'active' : ''}`}
+                        onClick={() => handleSelectTab(item.id)}
+                        title={sidebarCollapsed ? item.title : undefined}
+                      >
+                        <span className="admin__nav-item-left">
+                          <i className={item.icon}></i>
+                          {!sidebarCollapsed && <span>{item.title}</span>}
+                        </span>
+                        {!sidebarCollapsed && hasBadge && (
+                          <span className="admin__nav-badge">{item.badge}</span>
+                        )}
+                        {sidebarCollapsed && hasBadge && Number(item.badge) > 0 && (
+                          <span className="admin__nav-dot-collapsed" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
+            </nav>
+
+            <div className="admin__sidebar-footer">
+              <Link
+                to="/"
+                className="admin__nav-item text-decoration-none"
+                style={{ color: '#f3d678', background: 'rgba(197, 155, 39, 0.08)' }}
+                title={sidebarCollapsed ? t('admin_view_store') : undefined}
+              >
+                <span className="admin__nav-item-left">
+                  <i className="ri-store-2-line"></i>
+                  {!sidebarCollapsed && <span>{t('admin_view_store')}</span>}
+                </span>
+                {!sidebarCollapsed && <i className="ri-external-link-line small"></i>}
+              </Link>
+
+              <div className="admin__sidebar-user" title={currentUser?.email || ''}>
+                <div className="admin__sidebar-avatar">
+                  {(currentUser?.displayName || currentUser?.email || 'A').charAt(0).toUpperCase()}
+                </div>
+                {!sidebarCollapsed && (
+                  <div className="min-w-0">
+                    <div className="fw-bold small text-truncate" style={{ color: '#ffffff' }}>
+                      {currentUser?.displayName || t('cli_admin')}
+                    </div>
+                    <div
+                      className="small text-truncate"
+                      style={{ color: '#94a3b8', fontSize: '0.72rem' }}
+                    >
+                      {currentUser?.email}
+                    </div>
                   </div>
-                  <div className="admin__pill-item">
-                    <span className="admin__pill-label">Fulfillment Rate</span>
-                    <span className="admin__pill-val" style={{ color: '#34d399' }}>
-                      {stats.deliveryRate}%
+                )}
+              </div>
+
+              <button
+                type="button"
+                className="admin__nav-item"
+                onClick={handleAdminLogout}
+                style={{ color: '#fca5a5' }}
+                title={sidebarCollapsed ? t('admin_sign_out') : undefined}
+              >
+                <span className="admin__nav-item-left">
+                  <i className="ri-logout-box-r-line"></i>
+                  {!sidebarCollapsed && <span>{t('admin_sign_out')}</span>}
+                </span>
+              </button>
+            </div>
+          </aside>
+
+          {/* Main Workspace Area */}
+          <div className="admin__main-area">
+            {/* Compact Sticky Topbar */}
+            <header className="admin__topbar">
+              <div className="d-flex align-items-center gap-3 min-w-0">
+                <button
+                  type="button"
+                  className="admin__mobile-menu-btn"
+                  onClick={() => setMobileMenuOpen(true)}
+                  aria-label={tr('Open navigation menu', 'فتح القائمة')}
+                >
+                  <i className="ri-menu-2-line"></i>
+                </button>
+                <div className="min-w-0">
+                  <h1 className="admin__topbar-title">{activeSectionMeta.title}</h1>
+                  <div className="admin__topbar-meta">
+                    <span className="admin__status-online" style={{ color: 'var(--admin-success)' }}>
+                      <span className="admin__live-dot"></span> {t('admin_live')}
                     </span>
-                  </div>
-                  <div className="admin__pill-item">
-                    <span className="admin__pill-label">Pending Dispatch</span>
-                    <span className="admin__pill-val" style={{ color: '#fbbf24' }}>
-                      {stats.pending}
+                    <span>&bull;</span>
+                    <LiveClock />
+                    <span>&bull;</span>
+                    <span>
+                      {t('admin_store')}:{' '}
+                      <strong
+                        style={{
+                          color:
+                            storeSettings.storeStatus === 'online'
+                              ? 'var(--admin-success)'
+                              : 'var(--admin-warning)',
+                        }}
+                      >
+                        {storeSettings.storeStatus === 'online'
+                          ? t('admin_status_online')
+                          : t('admin_status_maintenance')}
+                      </strong>
                     </span>
+                    <span className="d-none d-xl-inline">&bull; {activeSectionMeta.subtitle}</span>
                   </div>
                 </div>
+              </div>
+
+              <div className="admin__topbar-actions">
+                <Link
+                  to="/"
+                  className="admin__btn-invoice d-lg-none text-decoration-none"
+                  title={tr('Back to Storefront', 'العودة إلى المتجر')}
+                >
+                  <i className="ri-store-2-line"></i> {t('admin_store')}
+                </Link>
 
                 <button
                   type="button"
-                  className={`admin__btn-invoice ${soundEnabled ? 'text-warning' : 'text-muted'}`}
-                  onClick={() => {
-                    const next = !soundEnabled;
-                    setSoundEnabled(next);
-                    if (next) playLuxuryChime();
-                    toast.info(`Order Radar Chime is now ${next ? 'ENABLED' : 'MUTED'}`);
-                  }}
-                  title="Toggle audio chime alert on new incoming orders"
-                  style={{ borderColor: soundEnabled ? 'rgba(212, 175, 55, 0.5)' : 'rgba(255, 255, 255, 0.15)' }}
+                  className="admin__btn-invoice"
+                  onClick={toggleLanguage}
+                  title={lang === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'}
                 >
-                  <i className={soundEnabled ? 'ri-volume-up-line' : 'ri-volume-mute-line'}></i>
-                  Radar Chime: {soundEnabled ? 'ON' : 'MUTED'}
+                  <i className="ri-global-line"></i>
+                  <span>{lang === 'ar' ? 'EN' : 'عربي'}</span>
                 </button>
 
                 <button
                   type="button"
                   className="admin__btn-invoice"
-                  onClick={handleAdminLogout}
-                  title="Sign out from Command Center"
+                  onClick={() => {
+                    const next = !soundEnabled;
+                    setSoundEnabled(next);
+                    if (next) playLuxuryChime();
+                    toast.info(
+                      tr(
+                        `Order Radar Chime is now ${next ? 'ENABLED' : 'MUTED'}`,
+                        `تنبيه الطلبات الجديدة الآن ${next ? 'مُفعّل' : 'صامت'}`
+                      )
+                    );
+                  }}
+                  title={tr('Toggle audio chime alert on new incoming orders', 'تشغيل/إيقاف التنبيه الصوتي عند وصول طلبات جديدة')}
                 >
-                  <i className="ri-logout-box-r-line"></i> Exit
+                  <i className={soundEnabled ? 'ri-volume-up-line' : 'ri-volume-mute-line'}></i>
+                  <span className="d-none d-sm-inline">
+                    {soundEnabled ? t('admin_chime_on') : t('admin_chime_off')}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className="admin__refresh-btn"
+                  onClick={loadDashboardData}
+                  title={tr('Refresh All Data', 'تحديث كل البيانات')}
+                >
+                  <i className={`ri-refresh-line ${refreshing ? 'ri-spin' : ''}`}></i>
+                </button>
+
+                <button
+                  type="button"
+                  className="admin__action-btn py-2 px-3"
+                  onClick={openAddProductModal}
+                >
+                  <i className="ri-add-line"></i> {t('admin_add_piece')}
                 </button>
               </div>
-            </div>
+            </header>
+
+            {/* Tab Content Body */}
+            <main className="admin__content-body">
+              <motion.div
+                key={activeTab}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.22 }}
+              >
+                {activeTab === 'overview' && (
+                  <OverviewTab
+                    stats={stats}
+                    products={products}
+                    orders={orders}
+                    chartTimeframe={chartTimeframe}
+                    setChartTimeframe={setChartTimeframe}
+                    chartData={chartData}
+                    categoryStats={categoryStats}
+                    setActiveTab={setActiveTab}
+                    setSelectedInvoiceOrder={setSelectedInvoiceOrder}
+                    openEditProductModal={openEditProductModal}
+                    getRelativeTime={getRelativeTime}
+                  />
+                )}
+
+                {activeTab === 'orders' && (
+                  <OrdersTab
+                    stats={stats}
+                    loading={loading}
+                    refreshing={refreshing}
+                    filteredOrders={filteredOrders}
+                    orderStatusFilter={orderStatusFilter}
+                    setOrderStatusFilter={setOrderStatusFilter}
+                    orderSearch={orderSearch}
+                    setOrderSearch={setOrderSearch}
+                    orderDateRange={orderDateRange}
+                    setOrderDateRange={setOrderDateRange}
+                    orderSortBy={orderSortBy}
+                    setOrderSortBy={setOrderSortBy}
+                    selectedOrderIds={selectedOrderIds}
+                    setSelectedOrderIds={setSelectedOrderIds}
+                    expandedOrderId={expandedOrderId}
+                    setExpandedOrderId={setExpandedOrderId}
+                    handleExportCSV={handleExportCSV}
+                    loadDashboardData={loadDashboardData}
+                    handleBulkStatusChange={handleBulkStatusChange}
+                    handleSelectAllOrders={handleSelectAllOrders}
+                    toggleSelectOrder={toggleSelectOrder}
+                    handleStatusSelectChange={handleStatusSelectChange}
+                    handleDeleteOrder={handleDeleteOrder}
+                    setSelectedInvoiceOrder={setSelectedInvoiceOrder}
+                    setCourierDispatchOrder={setCourierDispatchOrder}
+                    setCourierName={setCourierName}
+                    setTrackingNumber={setTrackingNumber}
+                    formatDate={formatDate}
+                    getRelativeTime={getRelativeTime}
+                  />
+                )}
+
+                {activeTab === 'products' && (
+                  <ProductsTab
+                    legacyImageProducts={legacyImageProducts}
+                    migrating={migrating}
+                    handleMigrateImages={handleMigrateImages}
+                    productSearch={productSearch}
+                    setProductSearch={setProductSearch}
+                    productCategoryFilter={productCategoryFilter}
+                    setProductCategoryFilter={setProductCategoryFilter}
+                    openAddProductModal={openAddProductModal}
+                    filteredProducts={filteredProducts}
+                    handleToggleStock={handleToggleStock}
+                    openEditProductModal={openEditProductModal}
+                    handleDeletePiece={handleDeletePiece}
+                    handleQuickUpdateProduct={handleQuickUpdateProduct}
+                  />
+                )}
+
+                {activeTab === 'reviews' && (
+                  <ReviewsTab
+                    reviews={reviews}
+                    products={products}
+                    handleDeleteReview={handleDeleteReview}
+                    formatDate={formatDate}
+                  />
+                )}
+
+                {activeTab === 'clients' && (
+                  <ClientsTab
+                    clientProfiles={clientProfiles}
+                    currentUser={currentUser}
+                    handleToggleUserRole={handleToggleUserRole}
+                    formatDate={formatDate}
+                  />
+                )}
+
+                {activeTab === 'messages' && (
+                  <MessagesTab
+                    messages={messages}
+                    visibleMessages={visibleMessages}
+                    messageFilter={messageFilter}
+                    setMessageFilter={setMessageFilter}
+                    expandedMessageId={expandedMessageId}
+                    handleOpenMessage={handleOpenMessage}
+                    handleMessageStatus={handleMessageStatus}
+                    handleDeleteMessage={handleDeleteMessage}
+                    formatDate={formatDate}
+                  />
+                )}
+
+                {activeTab === 'settings' && (
+                  <SettingsTab
+                    currentUser={currentUser}
+                    storeSettings={storeSettings}
+                    setStoreSettings={setStoreSettings}
+                    handleSettingsSubmit={handleSettingsSubmit}
+                  />
+                )}
+
+                {activeTab === 'coupons' && (
+                  <CouponsTab
+                    coupons={coupons}
+                    couponFormData={couponFormData}
+                    setCouponFormData={setCouponFormData}
+                    handleCreateCoupon={handleCreateCoupon}
+                    handleToggleCoupon={handleToggleCoupon}
+                    handleDeleteCoupon={handleDeleteCoupon}
+                    handleSeedCoupons={handleSeedCoupons}
+                    loadDashboardData={loadDashboardData}
+                  />
+                )}
+              </motion.div>
+            </main>
           </div>
-
-          {/* Navigation Tabs Bar */}
-          <nav className="admin__tabs-bar" aria-label="Admin Navigation Tabs">
-            <button
-              type="button"
-              className={`admin__tab-btn ${activeTab === 'overview' ? 'active' : ''}`}
-              onClick={() => setActiveTab('overview')}
-            >
-              <i className="ri-dashboard-3-line"></i> Overview & Analytics
-            </button>
-
-            <button
-              type="button"
-              className={`admin__tab-btn ${activeTab === 'orders' ? 'active' : ''}`}
-              onClick={() => setActiveTab('orders')}
-            >
-              <i className="ri-shopping-cart-2-line"></i> Live Orders Matrix
-              <span className="admin__tab-badge">{stats.orders}</span>
-            </button>
-
-            <button
-              type="button"
-              className={`admin__tab-btn ${activeTab === 'products' ? 'active' : ''}`}
-              onClick={() => setActiveTab('products')}
-            >
-              <i className="ri-archive-line"></i> Atelier Catalog
-              <span className="admin__tab-badge">{stats.products}</span>
-            </button>
-
-            <button
-              type="button"
-              className={`admin__tab-btn ${activeTab === 'clients' ? 'active' : ''}`}
-              onClick={() => setActiveTab('clients')}
-            >
-              <i className="ri-user-star-line"></i> VIP Client Directory
-              <span className="admin__tab-badge">{stats.clients}</span>
-            </button>
-
-            <button
-              type="button"
-              className={`admin__tab-btn ${activeTab === 'coupons' ? 'active' : ''}`}
-              onClick={() => setActiveTab('coupons')}
-            >
-              <i className="ri-coupon-3-line"></i> VIP Vouchers & Promos
-              <span className="admin__tab-badge">{coupons.filter(c => c.active).length}</span>
-            </button>
-
-
-            <button
-              type="button"
-              className={`admin__tab-btn ${activeTab === 'messages' ? 'active' : ''}`}
-              onClick={() => setActiveTab('messages')}
-            >
-              <i className="ri-mail-line"></i> Concierge Inbox
-              {messages.filter((m) => m.status === 'new').length > 0 && (
-                <span className="admin__tab-badge">{messages.filter((m) => m.status === 'new').length}</span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              className={`admin__tab-btn ${activeTab === 'settings' ? 'active' : ''}`}
-              onClick={() => setActiveTab('settings')}
-            >
-              <i className="ri-settings-4-line"></i> Atelier Settings
-            </button>
-          </nav>
-
-          {/* TAB 1: OVERVIEW & ANALYTICS */}
-          {activeTab === 'overview' && (
-            <motion.div
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3 }}
-            >
-              {/* 4 Supercharged KPI Cards */}
-              <Row className="g-4 mb-4">
-                <Col lg="3" md="6">
-                  <div className="admin__kpi-card-lux">
-                    <div className="admin__kpi-header">
-                      <div className="admin__kpi-icon-wrap gold">
-                        <i className="ri-money-dollar-circle-line"></i>
-                      </div>
-                      <span className="admin__kpi-trend-pill">
-                        <i className="ri-arrow-up-line"></i> +24.8% MoM
-                      </span>
-                    </div>
-                    <div className="admin__kpi-label-lux">Gross Atelier Volume</div>
-                    <div className="admin__kpi-value-lux">${stats.revenue.toLocaleString()}</div>
-                    <div className="admin__kpi-subcaption">
-                      <span>Avg. Ticket: ${stats.avgOrderValue}</span>
-                      <span style={{ color: 'var(--admin-gold)', fontWeight: 'bold' }}>All Time</span>
-                    </div>
-                  </div>
-                </Col>
-
-                <Col lg="3" md="6">
-                  <div className="admin__kpi-card-lux">
-                    <div className="admin__kpi-header">
-                      <div className="admin__kpi-icon-wrap blue">
-                        <i className="ri-shopping-bag-line"></i>
-                      </div>
-                      <span
-                        className="admin__kpi-trend-pill"
-                        style={{
-                          background: stats.pending > 0 ? 'rgba(245, 158, 11, 0.15)' : 'rgba(56, 189, 248, 0.15)',
-                          color: stats.pending > 0 ? '#fbbf24' : '#38bdf8',
-                          borderColor: stats.pending > 0 ? 'rgba(245, 158, 11, 0.35)' : 'rgba(56, 189, 248, 0.35)',
-                        }}
-                      >
-                        {stats.pending} Action Needed
-                      </span>
-                    </div>
-                    <div className="admin__kpi-label-lux">Commissioned Orders</div>
-                    <div className="admin__kpi-value-lux">{stats.orders}</div>
-                    <div className="admin__kpi-subcaption">
-                      <span>{stats.delivered} Delivered ({stats.deliveryRate}%)</span>
-                      <span style={{ color: '#38bdf8' }}>Turnaround: 3d</span>
-                    </div>
-                  </div>
-                </Col>
-
-                <Col lg="3" md="6">
-                  <div className="admin__kpi-card-lux">
-                    <div className="admin__kpi-header">
-                      <div className="admin__kpi-icon-wrap green">
-                        <i className="ri-store-2-line"></i>
-                      </div>
-                      <span className="admin__kpi-trend-pill" style={{ color: '#34d399', background: 'rgba(16, 185, 129, 0.15)' }}>
-                        <i className="ri-checkbox-circle-line"></i> Synchronized
-                      </span>
-                    </div>
-                    <div className="admin__kpi-label-lux">Atelier Pieces In Catalog</div>
-                    <div className="admin__kpi-value-lux">{stats.products}</div>
-                    <div className="admin__kpi-subcaption">
-                      <span>{products.filter((p) => p.inStock !== false).length} In Stock</span>
-                      <span style={{ color: '#34d399' }}>Cloud Active</span>
-                    </div>
-                  </div>
-                </Col>
-
-                <Col lg="3" md="6">
-                  <div className="admin__kpi-card-lux">
-                    <div className="admin__kpi-header">
-                      <div className="admin__kpi-icon-wrap purple">
-                        <i className="ri-vip-crown-line"></i>
-                      </div>
-                      <span className="admin__kpi-trend-pill" style={{ color: '#c084fc', background: 'rgba(192, 132, 252, 0.15)' }}>
-                        ★ 4.9 Patron Rating
-                      </span>
-                    </div>
-                    <div className="admin__kpi-label-lux">VIP Patrons & Clients</div>
-                    <div className="admin__kpi-value-lux">{stats.clients}</div>
-                    <div className="admin__kpi-subcaption">
-                      <span>High Retention</span>
-                      <span style={{ color: '#c084fc' }}>Atelier Club</span>
-                    </div>
-                  </div>
-                </Col>
-              </Row>
-
-              {/* Dynamic Interactive Performance Studio */}
-              <Row className="g-4 mb-4">
-                <Col lg="8">
-                  <div className="admin__chart-panel">
-                    <div className="admin__chart-header">
-                      <div>
-                        <h3 className="admin__chart-title">
-                          <i className="ri-line-chart-line" style={{ color: 'var(--admin-gold)' }}></i>
-                          Atelier Revenue Velocity
-                        </h3>
-                        <div className="admin__chart-subtitle">
-                          Dynamic Transaction Curve Computed from Real Client Orders
-                        </div>
-                      </div>
-
-                      <div className="admin__chart-timeframe-btns">
-                        <button
-                          type="button"
-                          className={`admin__timeframe-btn ${chartTimeframe === '7d' ? 'active' : ''}`}
-                          onClick={() => setChartTimeframe('7d')}
-                        >
-                          7 Days
-                        </button>
-                        <button
-                          type="button"
-                          className={`admin__timeframe-btn ${chartTimeframe === '30d' ? 'active' : ''}`}
-                          onClick={() => setChartTimeframe('30d')}
-                        >
-                          30 Days
-                        </button>
-                        <button
-                          type="button"
-                          className={`admin__timeframe-btn ${chartTimeframe === '1y' ? 'active' : ''}`}
-                          onClick={() => setChartTimeframe('1y')}
-                        >
-                          1 Year
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="admin__chart-wrapper">
-                      <svg className="admin__chart-svg" viewBox="0 0 700 200">
-                        <defs>
-                          <linearGradient id="adminGoldGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#d4af37" stopOpacity="0.55" />
-                            <stop offset="70%" stopColor="#d4af37" stopOpacity="0.08" />
-                            <stop offset="100%" stopColor="#d4af37" stopOpacity="0.0" />
-                          </linearGradient>
-                        </defs>
-
-                        {/* Dashed Grid Lines */}
-                        <line x1="30" y1="30" x2="670" y2="30" className="admin__chart-grid-line" />
-                        <line x1="30" y1="80" x2="670" y2="80" className="admin__chart-grid-line" />
-                        <line x1="30" y1="130" x2="670" y2="130" className="admin__chart-grid-line" />
-
-                        {/* Dynamic Smooth Area Fill */}
-                        <path d={chartData.areaPath} fill="url(#adminGoldGrad)" />
-
-                        {/* Dynamic Smooth Main Line */}
-                        <path d={chartData.linePath} className="admin__chart-line" />
-
-                        {/* Dynamic Interactive Nodes */}
-                        {chartData.points.map((pt, idx) => (
-                          <circle
-                            key={idx}
-                            cx={pt.x}
-                            cy={pt.y}
-                            className="admin__chart-point"
-                            title={`Volume: $${pt.val.toLocaleString()}`}
-                          />
-                        ))}
-                      </svg>
-
-                      <div className="admin__chart-labels">
-                        {chartData.labels.map((lbl, idx) => (
-                          <span key={idx}>{lbl}</span>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </Col>
-
-                {/* Right Column: Dynamic Category Performance & Revenue Target */}
-                <Col lg="4">
-                  <div className="admin__chart-panel h-100 d-flex flex-column justify-content-between">
-                    <div>
-                      <div className="admin__chart-header mb-3 pb-2">
-                        <h3 className="admin__chart-title" style={{ fontSize: '1.1rem' }}>
-                          <i className="ri-pie-chart-line" style={{ color: '#38bdf8' }}></i>
-                          Category Performance
-                        </h3>
-                      </div>
-
-                      <div className="d-flex flex-column gap-3">
-                        {categoryStats.map((cat) => (
-                          <div key={cat.key}>
-                            <div className="d-flex justify-content-between small mb-1">
-                              <span className="fw-semibold text-white">{cat.name}</span>
-                              <span style={{ color: 'var(--admin-gold)', fontWeight: '700' }}>
-                                {cat.percent}% &bull; ${cat.revenue.toLocaleString()}
-                              </span>
-                            </div>
-                            <div className="admin__category-bar-track">
-                              <div
-                                className="admin__category-bar-fill"
-                                style={{ width: `${cat.percent}%`, background: cat.color }}
-                              ></div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="p-3 rounded mt-3" style={{ background: 'rgba(212, 175, 55, 0.08)', border: '1px solid rgba(212, 175, 55, 0.25)' }}>
-                      <div className="d-flex justify-content-between align-items-center">
-                        <span className="small text-muted">Monthly Revenue Target</span>
-                        <strong className="small" style={{ color: 'var(--admin-gold)' }}>
-                          ${stats.currentMonthRevenue.toLocaleString()} / ${stats.monthlyGoal.toLocaleString()}
-                        </strong>
-                      </div>
-                      <div className="admin__category-bar-track mt-2">
-                        <div
-                          className="admin__category-bar-fill"
-                          style={{
-                            width: `${stats.monthlyProgress}%`,
-                            background: 'linear-gradient(90deg, var(--admin-gold), #facc15)',
-                          }}
-                        ></div>
-                      </div>
-                      <div className="text-end small mt-1" style={{ color: '#34d399', fontSize: '0.75rem', fontWeight: 'bold' }}>
-                        {stats.monthlyProgress}% Achieved This Month
-                      </div>
-                    </div>
-                  </div>
-                </Col>
-              </Row>
-
-              {/* Recent Commissions Activity Feed */}
-              <div className="admin__chart-panel">
-                <div className="admin__chart-header">
-                  <h3 className="admin__chart-title">
-                    <i className="ri-history-line" style={{ color: 'var(--admin-gold)' }}></i>
-                    Recent Commissions Activity Feed
-                  </h3>
-                  <button
-                    type="button"
-                    className="admin__btn-invoice"
-                    onClick={() => setActiveTab('orders')}
-                  >
-                    Manage All Live Orders ({stats.orders}) &rarr;
-                  </button>
-                </div>
-
-                {orders.length === 0 ? (
-                  <div className="text-center py-5 text-muted">No orders received yet.</div>
-                ) : (
-                  <div className="d-flex flex-column gap-2">
-                    {orders.slice(0, 4).map((ord) => (
-                      <div
-                        key={ord.id}
-                        className="d-flex align-items-center justify-content-between p-3 rounded"
-                        style={{
-                          background: 'rgba(255,255,255,0.02)',
-                          border: '1px solid var(--admin-border-subtle)',
-                        }}
-                      >
-                        <div className="d-flex align-items-center gap-3">
-                          <div className="admin__client-avatar">
-                            {(ord.customerName || 'P').charAt(0).toUpperCase()}
-                          </div>
-                          <div>
-                            <strong className="text-white d-block">{ord.customerName}</strong>
-                            <span style={{ color: '#cbd5e1', fontSize: '0.82rem' }}>
-                              #{ord.orderNumber} &bull; {getRelativeTime(ord.createdAt)}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="d-flex align-items-center gap-4">
-                          <div className="text-end">
-                            <span className="text-white fw-bold d-block">${ord.totalAmount}</span>
-                            <span style={{ color: '#94a3b8', fontSize: '0.78rem' }}>
-                              {ord.items?.length || 0} pcs
-                            </span>
-                          </div>
-
-                          <span className={`admin__status-badge ${(ord.status || 'pending').toLowerCase()}`}>
-                            {ord.status || 'Pending'}
-                          </span>
-
-                          <button
-                            type="button"
-                            className="admin__btn-invoice"
-                            onClick={() => setSelectedInvoiceOrder(ord)}
-                          >
-                            <i className="ri-file-text-line"></i> Invoice
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </motion.div>
-          )}
-
-          {/* TAB 2: LIVE ORDERS MATRIX */}
-          {activeTab === 'orders' && (
-            <motion.div
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3 }}
-            >
-              {/* Order Status Pipeline Filter Ribbon */}
-              <div className="admin__pipeline-ribbon">
-                <div
-                  className={`admin__pipeline-chip ${orderStatusFilter === 'all' ? 'active' : ''}`}
-                  onClick={() => setOrderStatusFilter('all')}
-                >
-                  <div>
-                    <div className="admin__pipeline-chip-title">All Commissions</div>
-                    <div className="admin__pipeline-chip-count">{stats.orders}</div>
-                  </div>
-                  <i className="ri-stack-line fs-3 text-muted"></i>
-                </div>
-
-                <div
-                  className={`admin__pipeline-chip ${orderStatusFilter === 'pending' ? 'active' : ''}`}
-                  onClick={() => setOrderStatusFilter('pending')}
-                  style={{ borderColor: stats.pending > 0 ? 'rgba(245, 158, 11, 0.4)' : '' }}
-                >
-                  <div>
-                    <div className="admin__pipeline-chip-title" style={{ color: '#fbbf24' }}>
-                      Pending Action
-                    </div>
-                    <div className="admin__pipeline-chip-count" style={{ color: '#fbbf24' }}>
-                      {stats.pending}
-                    </div>
-                  </div>
-                  <i className="ri-hourglass-2-line fs-3 text-warning"></i>
-                </div>
-
-                <div
-                  className={`admin__pipeline-chip ${orderStatusFilter === 'processing' ? 'active' : ''}`}
-                  onClick={() => setOrderStatusFilter('processing')}
-                >
-                  <div>
-                    <div className="admin__pipeline-chip-title" style={{ color: '#38bdf8' }}>
-                      In Workshop
-                    </div>
-                    <div className="admin__pipeline-chip-count" style={{ color: '#38bdf8' }}>
-                      {stats.processing}
-                    </div>
-                  </div>
-                  <i className="ri-tools-line fs-3" style={{ color: '#38bdf8' }}></i>
-                </div>
-
-                <div
-                  className={`admin__pipeline-chip ${orderStatusFilter === 'shipped' ? 'active' : ''}`}
-                  onClick={() => setOrderStatusFilter('shipped')}
-                >
-                  <div>
-                    <div className="admin__pipeline-chip-title" style={{ color: '#c084fc' }}>
-                      On Transit
-                    </div>
-                    <div className="admin__pipeline-chip-count" style={{ color: '#c084fc' }}>
-                      {stats.shipped}
-                    </div>
-                  </div>
-                  <i className="ri-truck-line fs-3" style={{ color: '#c084fc' }}></i>
-                </div>
-
-                <div
-                  className={`admin__pipeline-chip ${orderStatusFilter === 'delivered' ? 'active' : ''}`}
-                  onClick={() => setOrderStatusFilter('delivered')}
-                >
-                  <div>
-                    <div className="admin__pipeline-chip-title" style={{ color: '#34d399' }}>
-                      Delivered
-                    </div>
-                    <div className="admin__pipeline-chip-count" style={{ color: '#34d399' }}>
-                      {stats.delivered}
-                    </div>
-                  </div>
-                  <i className="ri-checkbox-circle-line fs-3 text-success"></i>
-                </div>
-              </div>
-
-              {/* Action Toolbar with Date Filters and Bulk Ops */}
-              <div className="admin__chart-panel p-3 mb-4">
-                <div className="d-flex justify-content-between align-items-center flex-wrap gap-3">
-                  <div className="d-flex align-items-center gap-3 flex-wrap flex-grow-1">
-                    {/* Search Input */}
-                    <div className="admin__search-box" style={{ width: '320px' }}>
-                      <i className="ri-search-line"></i>
-                      <input
-                        type="text"
-                        className="admin__search-input"
-                        placeholder="Search Ref, Client, Courier, Tracking..."
-                        value={orderSearch}
-                        onChange={(e) => setOrderSearch(e.target.value)}
-                      />
-                      {orderSearch && (
-                        <button
-                          type="button"
-                          className="btn btn-link text-muted p-0"
-                          onClick={() => setOrderSearch('')}
-                        >
-                          <i className="ri-close-circle-line"></i>
-                        </button>
-                      )}
-                    </div>
-
-                    {/* Date Range Chips */}
-                    <div className="admin__filter-group">
-                      {[
-                        { id: 'all', label: 'All Dates' },
-                        { id: 'today', label: 'Today' },
-                        { id: '7d', label: 'Last 7D' },
-                        { id: 'month', label: 'This Month' },
-                      ].map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          className={`admin__filter-pill ${orderDateRange === item.id ? 'active' : ''}`}
-                          onClick={() => setOrderDateRange(item.id)}
-                        >
-                          {item.label}
-                        </button>
-                      ))}
-                    </div>
-
-                    {/* Sort Dropdown */}
-                    <div className="d-flex align-items-center gap-2">
-                      <span className="small" style={{ color: '#cbd5e1', fontWeight: '600' }}>
-                        Sort:
-                      </span>
-                      <select
-                        className="admin__sort-select"
-                        value={orderSortBy}
-                        onChange={(e) => setOrderSortBy(e.target.value)}
-                      >
-                        <option value="newest">Newest First</option>
-                        <option value="oldest">Oldest First</option>
-                        <option value="amount-high">Highest Total</option>
-                        <option value="amount-low">Lowest Total</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  {/* Right Actions */}
-                  <div className="d-flex align-items-center gap-2">
-                    <button
-                      type="button"
-                      className="admin__btn-invoice"
-                      onClick={() => handleExportCSV(false)}
-                      title="Download Orders as CSV"
-                    >
-                      <i className="ri-download-2-line"></i> Export Ledger (.CSV)
-                    </button>
-
-                    <button
-                      type="button"
-                      className="admin__refresh-btn"
-                      onClick={loadDashboardData}
-                      title="Refresh Orders"
-                    >
-                      <i className={`ri-refresh-line ${refreshing ? 'ri-spin' : ''}`}></i>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Batch Action Strip (shows when 1+ orders selected) */}
-                {selectedOrderIds.length > 0 && (
-                  <div
-                    className="d-flex align-items-center justify-content-between p-2 mt-3 rounded"
-                    style={{
-                      background: 'rgba(212, 175, 55, 0.12)',
-                      border: '1px solid var(--admin-gold)',
-                    }}
-                  >
-                    <div className="d-flex align-items-center gap-2">
-                      <span className="badge bg-warning text-dark fw-bold">
-                        {selectedOrderIds.length} Selected
-                      </span>
-                      <span className="small text-white">Batch Operations:</span>
-                    </div>
-
-                    <div className="d-flex align-items-center gap-2">
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline-info py-1 px-2"
-                        onClick={() => handleBulkStatusChange('Processing')}
-                      >
-                        Mark Workshop
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline-primary py-1 px-2"
-                        style={{ color: '#c084fc', borderColor: '#c084fc' }}
-                        onClick={() => handleBulkStatusChange('Shipped')}
-                      >
-                        Mark Shipped
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline-success py-1 px-2"
-                        onClick={() => handleBulkStatusChange('Delivered')}
-                      >
-                        Mark Delivered
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline-light py-1 px-2"
-                        onClick={() => handleExportCSV(true)}
-                      >
-                        Export Selected
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-link text-muted py-1 px-2"
-                        onClick={() => setSelectedOrderIds([])}
-                      >
-                        Clear
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Orders List Container */}
-              {loading ? (
-                <div className="text-center py-5">
-                  <div className="spinner-border text-warning" role="status"></div>
-                  <p className="mt-3 text-muted">Syncing live commissions from Cloud Firestore...</p>
-                </div>
-              ) : filteredOrders.length === 0 ? (
-                <div className="admin__chart-panel text-center py-5">
-                  <i className="ri-inbox-line fs-1 text-muted mb-2 d-block"></i>
-                  <h4 className="text-white">No Orders Found</h4>
-                  <p className="text-muted">No client commissions match your current filter criteria.</p>
-                  <button
-                    type="button"
-                    className="admin__btn-invoice mt-2"
-                    onClick={() => {
-                      setOrderStatusFilter('all');
-                      setOrderDateRange('all');
-                      setOrderSearch('');
-                    }}
-                  >
-                    Reset Filter
-                  </button>
-                </div>
-              ) : (
-                <div className="admin__orders-stream-wrapper">
-                  <div className="admin__orders-table-header">
-                    <div className="d-flex align-items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={
-                          selectedOrderIds.length > 0 &&
-                          selectedOrderIds.length === filteredOrders.length
-                        }
-                        onChange={handleSelectAllOrders}
-                        style={{ cursor: 'pointer', accentColor: 'var(--admin-gold)' }}
-                        title="Select All Orders"
-                      />
-                      <span>Ref & Date</span>
-                    </div>
-                    <div>VIP Client Profile</div>
-                    <div>Delivery Destination</div>
-                    <div>Pieces Included</div>
-                    <div>Commission & Status</div>
-                    <div className="text-end">Actions</div>
-                  </div>
-
-                  <div className="d-flex flex-column gap-3">
-                    {filteredOrders.map((ord) => {
-                      const isExpanded = expandedOrderId === ord.id;
-                      const isSelected = selectedOrderIds.includes(ord.id);
-                      const statusKey = (ord.status || 'pending').toLowerCase();
-
-                      return (
-                        <div
-                          key={ord.id}
-                          className="admin__order-card-lux"
-                          style={{
-                            borderColor: isSelected ? 'var(--admin-gold)' : undefined,
-                            background: isSelected ? 'rgba(212, 175, 55, 0.05)' : undefined,
-                          }}
-                        >
-                          <div className="admin__order-main-row">
-                            {/* Col 1: Order Meta & Checkbox */}
-                            <div className="d-flex align-items-center gap-2">
-                              <input
-                                type="checkbox"
-                                checked={isSelected}
-                                onChange={() => toggleSelectOrder(ord.id)}
-                                style={{ cursor: 'pointer', accentColor: 'var(--admin-gold)' }}
-                              />
-                              <div>
-                                <span className="admin__order-num-pill">#{ord.orderNumber}</span>
-                                <div className="text-white small fw-bold">{formatDate(ord.createdAt)}</div>
-                                <span style={{ color: '#94a3b8', fontSize: '0.78rem' }}>
-                                  {getRelativeTime(ord.createdAt)}
-                                </span>
-                              </div>
-                            </div>
-
-                            {/* Col 2: Customer Profile */}
-                            <div className="admin__client-flex">
-                              <div className="admin__client-avatar">
-                                {(ord.customerName || 'C').charAt(0).toUpperCase()}
-                              </div>
-                              <div className="min-w-0">
-                                <div className="admin__client-name text-truncate">
-                                  {ord.customerName}
-                                </div>
-                                <div className="admin__client-contact text-truncate">
-                                  <i className="ri-mail-line"></i> {ord.userEmail}
-                                </div>
-                                <div className="admin__client-contact">
-                                  <i className="ri-phone-line"></i>
-                                  <a href={`tel:${ord.phoneNumber}`} className="admin__client-phone">
-                                    {ord.phoneNumber}
-                                  </a>
-                                </div>
-                              </div>
-                            </div>
-
-                            {/* Col 3: Shipping Location & Courier Details */}
-                            <div>
-                              <div className="d-flex align-items-center gap-1 text-white small fw-bold">
-                                <i className="ri-map-pin-line text-warning"></i>
-                                <span>
-                                  {ord.shippingAddress?.city}, {ord.shippingAddress?.country || 'Egypt'}
-                                </span>
-                              </div>
-                              <div
-                                className="text-truncate"
-                                style={{ maxWidth: '200px', color: '#cbd5e1', fontSize: '0.82rem' }}
-                              >
-                                {ord.shippingAddress?.address}
-                              </div>
-                              <div className="d-flex align-items-center gap-2 flex-wrap mt-1">
-                                <span className="admin__payment-badge">
-                                  {ord.paymentMethod || 'Cash on Delivery'}
-                                </span>
-                                {ord.courier && (
-                                  <span
-                                    className="badge"
-                                    style={{
-                                      background: 'rgba(192, 132, 252, 0.15)',
-                                      color: '#c084fc',
-                                      border: '1px solid rgba(192, 132, 252, 0.3)',
-                                      fontSize: '0.7rem',
-                                    }}
-                                  >
-                                    <i className="ri-truck-line me-1"></i>
-                                    {ord.courier} {ord.trackingNumber ? `#${ord.trackingNumber}` : ''}
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-
-                            {/* Col 4: Thumbnails Stack */}
-                            <div>
-                              <div className="admin__thumbs-overlap">
-                                {ord.items?.slice(0, 3).map((it, idx) => (
-                                  <img
-                                    key={idx}
-                                    src={getProductImg(it)}
-                                    onError={(e) => handleImgError(e, it)}
-                                    alt={it.productName}
-                                    className="admin__thumb-stack-item"
-                                    title={`${it.productName} (${it.quantity}x)`}
-                                  />
-                                ))}
-                                {ord.items?.length > 3 && (
-                                  <div className="admin__thumb-more-badge">
-                                    +{ord.items.length - 3}
-                                  </div>
-                                )}
-                              </div>
-                              <span style={{ color: '#94a3b8', fontSize: '0.78rem' }} className="d-block mt-1">
-                                {ord.items?.length || 0} Piece{(ord.items?.length || 0) === 1 ? '' : 's'}
-                              </span>
-                            </div>
-
-                            {/* Col 5: Total & Realtime Status Changer */}
-                            <div>
-                              <div className="admin__price-bold">${ord.totalAmount}</div>
-                              <select
-                                className={`admin__status-dropdown-lux ${statusKey} mt-1`}
-                                value={statusKey}
-                                onChange={(e) => {
-                                  const val = e.target.value;
-                                  const capitalized = val.charAt(0).toUpperCase() + val.slice(1);
-                                  handleStatusSelectChange(ord.id, capitalized);
-                                }}
-                              >
-                                <option value="pending">🟡 Pending</option>
-                                <option value="processing">🔵 In Workshop</option>
-                                <option value="shipped">🟣 Shipped</option>
-                                <option value="delivered">🟢 Delivered</option>
-                                <option value="cancelled">🔴 Cancelled</option>
-                              </select>
-                            </div>
-
-                            {/* Col 6: Actions */}
-                            <div className="d-flex align-items-center justify-content-end gap-2">
-                              <button
-                                type="button"
-                                className="admin__btn-invoice"
-                                onClick={() => setSelectedInvoiceOrder(ord)}
-                                title="Print / Save Official Invoice"
-                              >
-                                <i className="ri-printer-line"></i> Invoice
-                              </button>
-
-                              <button
-                                type="button"
-                                className="admin__btn-details"
-                                onClick={() => setExpandedOrderId(isExpanded ? null : ord.id)}
-                                title="Toggle Itemized Breakdown"
-                              >
-                                <i className={`ri-arrow-${isExpanded ? 'up' : 'down'}-s-line`}></i>
-                              </button>
-
-                              <button
-                                type="button"
-                                className="admin__btn-delete-order"
-                                onClick={() => handleDeleteOrder(ord.id, ord.orderNumber)}
-                                title="Archive Record"
-                              >
-                                <i className="ri-delete-bin-line"></i>
-                              </button>
-                            </div>
-                          </div>
-
-                          {/* Expandable Inline Details Box */}
-                          <AnimatePresence>
-                            {isExpanded && (
-                              <motion.div
-                                className="admin__order-expanded-box"
-                                initial={{ opacity: 0, height: 0 }}
-                                animate={{ opacity: 1, height: 'auto' }}
-                                exit={{ opacity: 0, height: 0 }}
-                                transition={{ duration: 0.22 }}
-                              >
-                                <div style={{ gridColumn: '1 / -1', width: '100%' }}>
-                                  <OrderTracker
-                                    status={ord.status}
-                                    trackingInfo={{
-                                      courierName: ord.courier,
-                                      trackingNumber: ord.trackingNumber,
-                                    }}
-                                    createdAt={ord.createdAt}
-                                  />
-                                </div>
-
-                                <div>
-                                  <div className="d-flex align-items-center justify-content-between mb-3">
-                                    <h6 className="text-warning small text-uppercase fw-bold mb-0">
-                                      <i className="ri-box-3-line me-1"></i> Commissioned Pieces Details ({ord.items?.length || 0})
-                                    </h6>
-                                    {ord.couponCode && (
-                                      <span className="badge" style={{ background: 'rgba(212, 175, 55, 0.2)', color: '#d4af37', border: '1px solid rgba(212, 175, 55, 0.4)' }}>
-                                        <i className="ri-coupon-3-line me-1"></i> Voucher: {ord.couponCode} (-${ord.discountAmount || 0})
-                                      </span>
-                                    )}
-                                  </div>
-                                  {ord.items?.map((it, idx) => (
-                                    <div key={idx} className="admin__expanded-item-row">
-                                      <img
-                                        src={getProductImg(it)}
-                                        onError={(e) => handleImgError(e, it)}
-                                        alt={it.productName}
-                                        className="admin__expanded-item-thumb"
-                                      />
-                                      <div className="flex-grow-1">
-                                        <strong className="text-white d-block">{it.productName}</strong>
-                                        <span style={{ color: '#cbd5e1', fontSize: '0.82rem' }}>
-                                          Unit Price: ${it.price} &bull; Qty: {it.quantity}
-                                        </span>
-                                      </div>
-                                      <strong className="text-warning">
-                                        ${it.totalPrice || it.price * it.quantity}
-                                      </strong>
-                                    </div>
-                                  ))}
-                                </div>
-
-                                <div>
-                                  <h6 className="text-warning small text-uppercase fw-bold mb-3">
-                                    <i className="ri-map-pin-user-line me-1"></i> Logistics & Courier Tracking
-                                  </h6>
-                                  <div
-                                    className="p-3 rounded"
-                                    style={{
-                                      background: 'rgba(255,255,255,0.04)',
-                                      border: '1px solid var(--admin-border-subtle)',
-                                    }}
-                                  >
-                                    <div className="mb-2">
-                                      <span style={{ color: '#94a3b8', fontSize: '0.78rem' }} className="d-block">
-                                        Recipient:
-                                      </span>
-                                      <strong className="text-white">{ord.customerName}</strong>
-                                    </div>
-                                    <div className="mb-2">
-                                      <span style={{ color: '#94a3b8', fontSize: '0.78rem' }} className="d-block">
-                                        Delivery Address:
-                                      </span>
-                                      <span className="text-white">
-                                        {ord.shippingAddress?.address}, {ord.shippingAddress?.city},{' '}
-                                        {ord.shippingAddress?.postalCode}
-                                      </span>
-                                    </div>
-                                    <div className="mb-2">
-                                      <span style={{ color: '#94a3b8', fontSize: '0.78rem' }} className="d-block">
-                                        Courier Partner:
-                                      </span>
-                                      <span className="text-white">
-                                        {ord.courier || 'Atelier White-Glove Fleet'}
-                                      </span>
-                                    </div>
-                                    {ord.trackingNumber && (
-                                      <div className="mb-2">
-                                        <span style={{ color: '#94a3b8', fontSize: '0.78rem' }} className="d-block">
-                                          Tracking Reference:
-                                        </span>
-                                        <span className="text-warning font-monospace">
-                                          {ord.trackingNumber}
-                                        </span>
-                                      </div>
-                                    )}
-                                    <button
-                                      type="button"
-                                      className="btn btn-sm btn-outline-warning mt-2 w-100"
-                                      onClick={() => {
-                                        setCourierDispatchOrder(ord);
-                                        setCourierName(ord.courier || 'Atelier White-Glove');
-                                        setTrackingNumber(ord.trackingNumber || '');
-                                      }}
-                                    >
-                                      <i className="ri-truck-line me-1"></i> Edit Courier Dispatch Info
-                                    </button>
-                                  </div>
-                                </div>
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </motion.div>
-          )}
-
-          {/* TAB 3: ATELIER CATALOG (WITH CLOUD SYNC & EDIT MODAL) */}
-          {activeTab === 'products' && (
-            <motion.div
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3 }}
-            >
-              {legacyImageProducts.length > 0 && (
-                <div className="admin__chart-panel" style={{ marginBottom: 16 }}>
-                  <strong className="text-white">
-                    {legacyImageProducts.length} product photo{legacyImageProducts.length === 1 ? ' is' : 's are'} still stored inside Firestore.
-                  </strong>
-                  <p className="text-muted small mb-2">
-                    Move them to Cloud Storage so products load faster and never hit the 1 MiB document limit.
-                    Deploy storage.rules first.
-                  </p>
-                  <button type="button" className="btn btn-sm btn-outline-warning" disabled={migrating} onClick={handleMigrateImages}>
-                    {migrating ? 'Moving photos...' : 'Move photos to Cloud Storage'}
-                  </button>
-                </div>
-              )}
-              <div className="admin__chart-panel">
-                <div className="admin__toolbar">
-                  <div className="admin__search-box">
-                    <i className="ri-search-line"></i>
-                    <input
-                      type="text"
-                      className="admin__search-input"
-                      placeholder="Search pieces by title or material..."
-                      value={productSearch}
-                      onChange={(e) => setProductSearch(e.target.value)}
-                    />
-                  </div>
-
-                  <div className="admin__filter-group">
-                    {['all', 'sofa', 'chair', 'table', 'lighting', 'decor'].map((cat) => (
-                      <button
-                        key={cat}
-                        type="button"
-                        className={`admin__filter-pill ${productCategoryFilter === cat ? 'active' : ''}`}
-                        onClick={() => setProductCategoryFilter(cat)}
-                      >
-                        {cat.toUpperCase()}
-                      </button>
-                    ))}
-                  </div>
-
-                  <button
-                    type="button"
-                    className="admin__action-btn"
-                    onClick={openAddProductModal}
-                  >
-                    <i className="ri-add-line"></i> Add New Piece
-                  </button>
-                </div>
-
-                <Row className="g-3">
-                  {filteredProducts.map((piece) => (
-                    <Col lg="4" md="6" key={piece.id}>
-                      <div className="admin__product-card">
-                        <div style={{ position: 'relative' }}>
-                          <img
-                            src={getProductImg(piece)}
-                            onError={(e) => handleImgError(e, piece)}
-                            alt={piece.productName}
-                            className="admin__product-thumb"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => handleToggleStock(piece)}
-                            className="badge position-absolute top-0 end-0 m-3 border-0"
-                            style={{
-                              background:
-                                piece.inStock !== false && (piece.stockQuantity ?? piece.stock ?? 0) > 0
-                                  ? (piece.stockQuantity ?? piece.stock ?? 0) <= 5
-                                    ? 'rgba(245, 158, 11, 0.95)'
-                                    : 'rgba(16, 185, 129, 0.95)'
-                                  : 'rgba(239, 68, 68, 0.95)',
-                              color: '#ffffff',
-                              cursor: 'pointer',
-                              fontWeight: 'bold',
-                              fontSize: '0.72rem',
-                              padding: '5px 10px',
-                              borderRadius: '8px',
-                              boxShadow: '0 2px 8px rgba(0,0,0,0.3)',
-                            }}
-                            title="Click to toggle availability"
-                          >
-                            {piece.inStock !== false && (piece.stockQuantity ?? piece.stock ?? 0) > 0
-                              ? `In Stock (${piece.stockQuantity ?? piece.stock ?? 12} units)`
-                              : 'Out of Stock (0)'}
-                          </button>
-                        </div>
-
-                        <div className="admin__product-info">
-                          <span className="admin__product-cat">{piece.category}</span>
-                          <h4 className="admin__product-name">{piece.productName}</h4>
-                          {piece.material && (
-                            <span style={{ color: '#94a3b8', fontSize: '0.78rem' }} className="d-block mb-2">
-                              Material: {piece.material}
-                            </span>
-                          )}
-
-                          <div className="d-flex justify-content-between align-items-center mt-auto pt-2 border-top border-secondary">
-                            <span className="admin__product-price">${piece.price}</span>
-                            <div className="d-flex align-items-center gap-2">
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-outline-warning py-1 px-2"
-                                onClick={() => openEditProductModal(piece)}
-                                title="Edit Piece Specifications"
-                              >
-                                <i className="ri-edit-line"></i> Edit
-                              </button>
-
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-outline-danger py-1 px-2"
-                                onClick={() => handleDeletePiece(piece.id, piece.productName)}
-                                title="Remove Piece"
-                              >
-                                <i className="ri-delete-bin-line"></i>
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </Col>
-                  ))}
-                </Row>
-              </div>
-            </motion.div>
-          )}
-
-          {/* TAB 4: VIP CLIENT DIRECTORY (WITH LTV & SPEND ANALYTICS) */}
-          {activeTab === 'clients' && (
-            <motion.div
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3 }}
-            >
-              <div className="admin__chart-panel">
-                <div className="admin__chart-header">
-                  <div>
-                    <h3 className="admin__chart-title">
-                      <i className="ri-user-star-line" style={{ color: 'var(--admin-gold)' }}></i>
-                      Registered VIP Patrons & Clients
-                    </h3>
-                    <div className="admin__chart-subtitle">
-                      Lifetime Value (LTV) and Direct Commissions Ledger
-                    </div>
-                  </div>
-                  <span className="text-muted small">Synchronized with Cloud Firestore</span>
-                </div>
-
-                {clientProfiles.length === 0 ? (
-                  <div className="text-center py-4 text-muted">
-                    No registered client accounts in Cloud Firestore yet.
-                  </div>
-                ) : (
-                  <div className="admin__table-container">
-                    <table className="admin__table">
-                      <thead>
-                        <tr>
-                          <th>Client Profile</th>
-                          <th>Email Address</th>
-                          <th>Privilege Tier</th>
-                          <th>Access Role</th>
-                          <th>Total Orders</th>
-                          <th>Lifetime Value (LTV)</th>
-                          <th>Registered Date</th>
-                          <th>Manage Access</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {clientProfiles.map((usr) => {
-                          const isUserAdmin = usr.role === 'admin';
-                          // Admins cannot change their own role (also enforced in firestore.rules).
-                          const isSelf = usr.id === currentUser?.uid;
-
-                          return (
-                            <tr key={usr.id}>
-                              <td>
-                                <div className="d-flex align-items-center gap-2">
-                                  <div className="admin__client-avatar">
-                                    {(usr.displayName || usr.email || 'U').charAt(0).toUpperCase()}
-                                  </div>
-                                  <strong className="text-white">
-                                    {usr.displayName || 'Atelier Patron'}
-                                  </strong>
-                                </div>
-                              </td>
-                              <td style={{ color: '#cbd5e1' }}>{usr.email}</td>
-                              <td>
-                                <span
-                                  className="badge"
-                                  style={{
-                                    background:
-                                      usr.tier === 'Royal Patron'
-                                        ? 'rgba(212, 175, 55, 0.2)'
-                                        : usr.tier === 'Esteemed Patron'
-                                        ? 'rgba(56, 189, 248, 0.2)'
-                                        : 'rgba(255, 255, 255, 0.08)',
-                                    color:
-                                      usr.tier === 'Royal Patron'
-                                        ? 'var(--admin-gold)'
-                                        : usr.tier === 'Esteemed Patron'
-                                        ? '#38bdf8'
-                                        : '#cbd5e1',
-                                    border:
-                                      usr.tier === 'Royal Patron'
-                                        ? '1px solid var(--admin-gold)'
-                                        : '1px solid rgba(255,255,255,0.2)',
-                                    padding: '5px 10px',
-                                    textTransform: 'uppercase',
-                                    letterSpacing: '0.5px',
-                                  }}
-                                >
-                                  {usr.tier}
-                                </span>
-                              </td>
-                              <td>
-                                <span
-                                  className="badge"
-                                  style={{
-                                    background: isUserAdmin ? 'rgba(212, 175, 55, 0.18)' : 'rgba(255, 255, 255, 0.06)',
-                                    color: isUserAdmin ? '#fbbf24' : '#94a3b8',
-                                    border: isUserAdmin ? '1px solid #fbbf24' : '1px solid rgba(255, 255, 255, 0.15)',
-                                    padding: '5px 10px',
-                                  }}
-                                >
-                                  <i className={isUserAdmin ? "ri-shield-check-fill me-1" : "ri-user-line me-1"}></i>
-                                  {isUserAdmin ? 'Administrator' : 'Customer'}
-                                </span>
-                              </td>
-                              <td style={{ color: '#ffffff', fontWeight: 'bold' }}>
-                                {usr.ordersCount} Orders
-                              </td>
-                              <td>
-                                <strong style={{ color: 'var(--admin-gold)', fontSize: '1rem' }}>
-                                  ${usr.totalSpent.toLocaleString()}
-                                </strong>
-                              </td>
-                              <td>{formatDate(usr.createdAt)}</td>
-                              <td>
-                                {!isSelf && (
-                                  <button
-                                    type="button"
-                                    className={`btn btn-sm ${isUserAdmin ? 'btn-outline-danger' : 'btn-outline-warning'}`}
-                                    style={{ fontSize: '0.78rem', padding: '3px 10px', borderRadius: '6px' }}
-                                    onClick={() => handleToggleUserRole(usr)}
-                                    title={isUserAdmin ? 'Revoke admin credentials' : 'Grant admin credentials'}
-                                  >
-                                    {isUserAdmin ? 'Demote to Client' : 'Make Administrator'}
-                                  </button>
-                                )}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-            </motion.div>
-          )}
-
-          {/* TAB: CONCIERGE INBOX */}
-          {activeTab === 'messages' && (
-            <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
-              <div className="admin__chart-panel">
-                <div className="admin__chart-header">
-                  <div>
-                    <h3 className="admin__chart-title">
-                      <i className="ri-mail-line" style={{ color: 'var(--admin-gold)' }}></i>
-                      Concierge Inbox
-                    </h3>
-                    <div className="admin__chart-subtitle">
-                      Contact messages and VIP consultation requests
-                    </div>
-                  </div>
-                  <div className="d-flex gap-2 flex-wrap">
-                    {['all', 'new', 'read', 'replied'].map((f) => (
-                      <button
-                        key={f}
-                        type="button"
-                        className={`btn btn-sm ${messageFilter === f ? 'btn-warning' : 'btn-outline-secondary'}`}
-                        onClick={() => setMessageFilter(f)}
-                      >
-                        {f.charAt(0).toUpperCase() + f.slice(1)}
-                        {f !== 'all' && ` (${messages.filter((m) => m.status === f).length})`}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {visibleMessages.length === 0 ? (
-                  <div className="text-center py-4 text-muted">No messages here yet.</div>
-                ) : (
-                  <div className="d-flex flex-column gap-2">
-                    {visibleMessages.map((msg) => {
-                      const open = expandedMessageId === msg.id;
-                      const isNew = msg.status === 'new';
-                      const subject =
-                        msg.type === 'consultation'
-                          ? `VIP consultation: ${msg.spaceType || 'space'}`
-                          : msg.subject || 'Contact message';
-                      return (
-                        <div
-                          key={msg.id}
-                          style={{
-                            border: `1px solid ${isNew ? 'var(--admin-gold)' : 'rgba(255,255,255,0.12)'}`,
-                            borderRadius: 10,
-                            background: 'rgba(255,255,255,0.03)',
-                          }}
-                        >
-                          <button
-                            type="button"
-                            onClick={() => handleOpenMessage(msg)}
-                            style={{ all: 'unset', cursor: 'pointer', display: 'block', width: '100%', boxSizing: 'border-box', padding: '12px 16px' }}
-                          >
-                            <div className="d-flex justify-content-between align-items-center gap-2 flex-wrap">
-                              <div>
-                                <strong className="text-white">{msg.name}</strong>
-                                <span className="text-muted small ms-2">{msg.email}</span>
-                                <div className="small" style={{ color: '#cbd5e1' }}>{subject}</div>
-                              </div>
-                              <div className="d-flex align-items-center gap-2">
-                                <span className="badge" style={{ background: 'rgba(255,255,255,0.08)', color: '#cbd5e1' }}>
-                                  {msg.type === 'consultation' ? 'Consultation' : 'Contact'}
-                                </span>
-                                <span
-                                  className="badge"
-                                  style={{
-                                    background: isNew ? 'rgba(212,175,55,0.2)' : 'rgba(255,255,255,0.06)',
-                                    color: isNew ? 'var(--admin-gold)' : '#94a3b8',
-                                  }}
-                                >
-                                  {msg.status || 'new'}
-                                </span>
-                                <span className="text-muted small">{formatDate(msg.createdAt)}</span>
-                              </div>
-                            </div>
-                          </button>
-
-                          {open && (
-                            <div style={{ padding: '0 16px 14px', color: '#e2e8f0' }}>
-                              <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', marginBottom: 12 }}>
-                                {msg.message || <em className="text-muted">No message text.</em>}
-                              </div>
-                              {msg.type === 'consultation' && (
-                                <div className="small text-muted mb-2">
-                                  Space: {msg.spaceType || '-'} · Mode: {msg.consultationMode || '-'}
-                                </div>
-                              )}
-                              {msg.phone && <div className="small text-muted mb-2">Phone: {msg.phone}</div>}
-                              <div className="d-flex gap-2 flex-wrap">
-                                <a
-                                  className="btn btn-sm btn-warning"
-                                  href={`mailto:${encodeURIComponent(msg.email)}?subject=${encodeURIComponent('Re: ' + subject)}`}
-                                  onClick={() => msg.status !== 'replied' && handleMessageStatus(msg, 'replied')}
-                                >
-                                  <i className="ri-reply-line me-1"></i> Reply by email
-                                </a>
-                                {msg.status !== 'replied' && (
-                                  <button type="button" className="btn btn-sm btn-outline-light" onClick={() => handleMessageStatus(msg, 'replied')}>
-                                    Mark replied
-                                  </button>
-                                )}
-                                {msg.status !== 'new' && (
-                                  <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => handleMessageStatus(msg, 'new')}>
-                                    Mark unread
-                                  </button>
-                                )}
-                                <button type="button" className="btn btn-sm btn-outline-danger ms-auto" onClick={() => handleDeleteMessage(msg)}>
-                                  <i className="ri-delete-bin-line me-1"></i> Delete
-                                </button>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </motion.div>
-          )}
-
-          {/* TAB 5: ATELIER LIVE STORE CONTROLS & SETTINGS */}
-          {activeTab === 'settings' && (
-            <motion.div
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3 }}
-            >
-              <Row className="g-4">
-                <Col lg="6">
-                  <div className="admin__chart-panel h-100">
-                    <div className="admin__chart-header">
-                      <h3 className="admin__chart-title">
-                        <i className="ri-shield-user-line" style={{ color: 'var(--admin-gold)' }}></i>
-                        Master Administrator Profile
-                      </h3>
-                    </div>
-
-                    <div className="d-flex align-items-center gap-3 mb-4">
-                      <div
-                        style={{
-                          width: '68px',
-                          height: '68px',
-                          borderRadius: '16px',
-                          background: 'linear-gradient(135deg, var(--admin-gold), #8a6d1a)',
-                          color: '#070e1b',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontSize: '1.9rem',
-                          fontWeight: 'bold',
-                        }}
-                      >
-                        {(currentUser?.displayName || currentUser?.email || 'A').charAt(0).toUpperCase()}
-                      </div>
-                      <div>
-                        <h4 className="m-0 text-white fw-bold">{currentUser?.displayName || 'Administrator'}</h4>
-                        <span className="text-warning small font-monospace">{currentUser?.email}</span>
-                        <div className="badge bg-success mt-1 d-block" style={{ width: 'fit-content' }}>
-                          Administrator
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="border-top border-secondary pt-3 text-muted small">
-                      <p className="mb-1" style={{ color: '#cbd5e1' }}>
-                        <strong className="text-white">Security Protocol:</strong> Firebase Role-Based Access Control (RBAC).
-                      </p>
-                      <p className="mb-0" style={{ color: '#cbd5e1' }}>
-                        <strong className="text-white">Privileges:</strong> Full control over orders, clients ledger, and catalog items.
-                      </p>
-                    </div>
-                  </div>
-                </Col>
-
-                <Col lg="6">
-                  <div className="admin__chart-panel h-100">
-                    <div className="admin__chart-header">
-                      <h3 className="admin__chart-title">
-                        <i className="ri-equalizer-line" style={{ color: '#38bdf8' }}></i>
-                        Storefront Live Configuration & Controls
-                      </h3>
-                    </div>
-
-                    <form onSubmit={handleSettingsSubmit} className="d-flex flex-column gap-3">
-                      <div className="d-flex justify-content-between align-items-center p-3 rounded" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid var(--admin-border-subtle)' }}>
-                        <div>
-                          <strong className="text-white d-block">Storefront Public Status</strong>
-                          <div style={{ color: '#cbd5e1', fontSize: '0.84rem' }}>
-                            Toggle between Public Active and Scheduled Maintenance
-                          </div>
-                        </div>
-                        <select
-                          className="admin__sort-select"
-                          value={storeSettings.storeStatus}
-                          onChange={(e) =>
-                            setStoreSettings({ ...storeSettings, storeStatus: e.target.value })
-                          }
-                        >
-                          <option value="online">🟢 ONLINE</option>
-                          <option value="maintenance">🟡 MAINTENANCE</option>
-                        </select>
-                      </div>
-
-                      <div className="d-flex justify-content-between align-items-center p-3 rounded" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid var(--admin-border-subtle)' }}>
-                        <div>
-                          <strong className="text-white d-block">White-Glove Delivery Fleet</strong>
-                          <div style={{ color: '#cbd5e1', fontSize: '0.84rem' }}>
-                            Dispatch state for insured transport across Egypt
-                          </div>
-                        </div>
-                        <select
-                          className="admin__sort-select"
-                          value={storeSettings.whiteGloveDelivery}
-                          onChange={(e) =>
-                            setStoreSettings({ ...storeSettings, whiteGloveDelivery: e.target.value })
-                          }
-                        >
-                          <option value="active">🟢 ACTIVE</option>
-                          <option value="paused">🔴 PAUSED</option>
-                        </select>
-                      </div>
-
-                      <div className="p-3 rounded" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid var(--admin-border-subtle)' }}>
-                        <strong className="text-white d-block mb-2">Delivery Pricing</strong>
-                        <div className="row g-3">
-                          <div className="col-md-6">
-                            <label className="admin__form-label">Delivery fee ($) below the threshold</label>
-                            <input
-                              type="number"
-                              min="0"
-                              className="admin__form-input"
-                              value={storeSettings.shippingFee ?? 0}
-                              onChange={(e) => setStoreSettings({ ...storeSettings, shippingFee: Math.max(0, Number(e.target.value) || 0) })}
-                            />
-                          </div>
-                          <div className="col-md-6">
-                            <label className="admin__form-label">Free delivery from subtotal ($)</label>
-                            <input
-                              type="number"
-                              min="0"
-                              className="admin__form-input"
-                              value={storeSettings.freeShippingThreshold ?? 0}
-                              onChange={(e) => setStoreSettings({ ...storeSettings, freeShippingThreshold: Math.max(0, Number(e.target.value) || 0) })}
-                            />
-                          </div>
-                        </div>
-                        <div style={{ color: '#94a3b8', fontSize: '0.78rem' }} className="mt-2">
-                          A fee of 0 keeps delivery free for everyone. The threshold is checked before vouchers.
-                          Pausing the delivery fleet stops checkout.
-                        </div>
-                      </div>
-
-                      <div className="p-3 rounded" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid var(--admin-border-subtle)' }}>
-                        <label className="admin__form-label">Store Announcement Banner Text</label>
-                        <input
-                          type="text"
-                          className="admin__form-input"
-                          value={storeSettings.announcementText}
-                          onChange={(e) =>
-                            setStoreSettings({ ...storeSettings, announcementText: e.target.value })
-                          }
-                        />
-                      </div>
-
-                      <div className="d-flex justify-content-end">
-                        <button type="submit" className="admin__action-btn">
-                          <i className="ri-save-line"></i> Save Atelier Configuration
-                        </button>
-                      </div>
-                    </form>
-                  </div>
-                </Col>
-              </Row>
-            </motion.div>
-          )}
-
-          {/* TAB 6: VIP PROMOTIONAL VOUCHERS & COUPON ENGINE */}
-          {activeTab === 'coupons' && (
-            <motion.div
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3 }}
-            >
-              {coupons.length === 0 && (
-                <div className="admin__chart-panel" style={{ marginBottom: 16 }}>
-                  <strong className="text-white">No vouchers in Cloud Firestore yet.</strong>
-                  <p className="text-muted small mb-2">
-                    Checkout (and the server-side order function) only accept vouchers stored in Firestore.
-                    Import the starter set (ATELIER10, LUXURY50, ROYAL20, COUTURE15) or create your own below.
-                  </p>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-outline-warning"
-                    onClick={async () => {
-                      try {
-                        setCoupons(await seedStarterCoupons());
-                        toast.success('Starter vouchers imported');
-                      } catch (err) {
-                        toast.error(`Import failed${err?.code ? ` (${err.code})` : ''}`);
-                      }
-                    }}
-                  >
-                    Import starter vouchers
-                  </button>
-                </div>
-              )}
-              {/* Promo Engine Overview KPIs */}
-              <Row className="g-3 mb-4">
-                <Col lg="3" sm="6">
-                  <div className="admin__kpi-card">
-                    <div className="admin__kpi-icon gold">
-                      <i className="ri-coupon-3-line"></i>
-                    </div>
-                    <div className="admin__kpi-info">
-                      <span className="admin__kpi-label">Total Vouchers</span>
-                      <h3 className="admin__kpi-value">{coupons.length}</h3>
-                      <span className="admin__kpi-trend positive">
-                        <i className="ri-shield-check-line"></i> Catalog Wide
-                      </span>
-                    </div>
-                  </div>
-                </Col>
-
-                <Col lg="3" sm="6">
-                  <div className="admin__kpi-card">
-                    <div className="admin__kpi-icon green">
-                      <i className="ri-checkbox-circle-line"></i>
-                    </div>
-                    <div className="admin__kpi-info">
-                      <span className="admin__kpi-label">Active Promos</span>
-                      <h3 className="admin__kpi-value">
-                        {coupons.filter((c) => c.active).length}
-                      </h3>
-                      <span className="admin__kpi-trend positive">
-                        <i className="ri-flashlight-line"></i> Live at Checkout
-                      </span>
-                    </div>
-                  </div>
-                </Col>
-
-                <Col lg="3" sm="6">
-                  <div className="admin__kpi-card">
-                    <div className="admin__kpi-icon blue">
-                      <i className="ri-gift-line"></i>
-                    </div>
-                    <div className="admin__kpi-info">
-                      <span className="admin__kpi-label">Redemptions</span>
-                      <h3 className="admin__kpi-value">
-                        {coupons.reduce((sum, c) => sum + (Number(c.usageCount) || 0), 0)}
-                      </h3>
-                      <span className="admin__kpi-trend neutral">
-                        <i className="ri-user-heart-line"></i> Loyal Patrons
-                      </span>
-                    </div>
-                  </div>
-                </Col>
-
-                <Col lg="3" sm="6">
-                  <div className="admin__kpi-card">
-                    <div className="admin__kpi-icon amber">
-                      <i className="ri-percent-line"></i>
-                    </div>
-                    <div className="admin__kpi-info">
-                      <span className="admin__kpi-label">Max Privilege</span>
-                      <h3 className="admin__kpi-value">
-                        {Math.max(...coupons.map((c) => (c.type === 'percentage' ? c.value : 0)), 20)}%
-                      </h3>
-                      <span className="admin__kpi-trend positive">
-                        <i className="ri-vip-crown-line"></i> Royal Connoisseur
-                      </span>
-                    </div>
-                  </div>
-                </Col>
-              </Row>
-
-              <Row className="g-4">
-                {/* Mint New Voucher Form */}
-                <Col lg="5">
-                  <div className="admin__chart-panel">
-                    <div className="admin__chart-header">
-                      <h3 className="admin__chart-title">
-                        <i className="ri-add-circle-line" style={{ color: 'var(--admin-gold)' }}></i>
-                        Issue New VIP Voucher
-                      </h3>
-                    </div>
-
-                    <form onSubmit={handleCreateCoupon}>
-                      <div className="admin__form-group">
-                        <label className="admin__form-label">Voucher Code *</label>
-                        <input
-                          type="text"
-                          className="admin__form-input text-uppercase fw-bold"
-                          placeholder="e.g. SUMMER25, CONNOISSEUR"
-                          required
-                          value={couponFormData.code}
-                          onChange={(e) =>
-                            setCouponFormData({
-                              ...couponFormData,
-                              code: e.target.value.toUpperCase().replace(/\s+/g, ''),
-                            })
-                          }
-                        />
-                        <small className="text-muted d-block mt-1">
-                          Customers will type this exact uppercase string at cart or checkout.
-                        </small>
-                      </div>
-
-                      <Row>
-                        <Col sm="6">
-                          <div className="admin__form-group">
-                            <label className="admin__form-label">Discount Type *</label>
-                            <select
-                              className="admin__form-select"
-                              value={couponFormData.type}
-                              onChange={(e) =>
-                                setCouponFormData({ ...couponFormData, type: e.target.value })
-                              }
-                            >
-                              <option value="percentage">Percentage (%)</option>
-                              <option value="fixed">Fixed Deduction ($)</option>
-                            </select>
-                          </div>
-                        </Col>
-
-                        <Col sm="6">
-                          <div className="admin__form-group">
-                            <label className="admin__form-label">
-                              {couponFormData.type === 'percentage' ? 'Percentage Rate (%) *' : 'Amount ($ USD) *'}
-                            </label>
-                            <input
-                              type="number"
-                              className="admin__form-input"
-                              placeholder={couponFormData.type === 'percentage' ? '15' : '50'}
-                              required
-                              min="1"
-                              max={couponFormData.type === 'percentage' ? 95 : 5000}
-                              value={couponFormData.value}
-                              onChange={(e) =>
-                                setCouponFormData({ ...couponFormData, value: e.target.value })
-                              }
-                            />
-                          </div>
-                        </Col>
-                      </Row>
-
-                      <Row>
-                        <Col sm="6">
-                          <div className="admin__form-group">
-                            <label className="admin__form-label">Min Spend ($ USD)</label>
-                            <input
-                              type="number"
-                              className="admin__form-input"
-                              placeholder="0 (No minimum)"
-                              min="0"
-                              value={couponFormData.minOrderAmount}
-                              onChange={(e) =>
-                                setCouponFormData({ ...couponFormData, minOrderAmount: e.target.value })
-                              }
-                            />
-                          </div>
-                        </Col>
-
-                        <Col sm="6">
-                          <div className="admin__form-group">
-                            <label className="admin__form-label">Max Discount Cap ($)</label>
-                            <input
-                              type="number"
-                              className="admin__form-input"
-                              placeholder="e.g. 300"
-                              min="1"
-                              value={couponFormData.maxDiscount}
-                              onChange={(e) =>
-                                setCouponFormData({ ...couponFormData, maxDiscount: e.target.value })
-                              }
-                            />
-                          </div>
-                        </Col>
-                      </Row>
-
-                      <div className="admin__form-group">
-                        <label className="admin__form-label">Privilege Description</label>
-                        <input
-                          type="text"
-                          className="admin__form-input"
-                          placeholder="e.g. 15% Seasonal Privilege for Haute Living Patrons"
-                          value={couponFormData.description}
-                          onChange={(e) =>
-                            setCouponFormData({ ...couponFormData, description: e.target.value })
-                          }
-                        />
-                      </div>
-
-                      <button type="submit" className="admin__action-btn w-100 justify-content-center py-2 mt-2">
-                        <i className="ri-flashlight-line"></i> Mint & Activate Privilege Voucher
-                      </button>
-                    </form>
-                  </div>
-                </Col>
-
-                {/* Existing Vouchers Matrix */}
-                <Col lg="7">
-                  <div className="admin__chart-panel">
-                    <div className="admin__chart-header d-flex justify-content-between align-items-center">
-                      <h3 className="admin__chart-title mb-0">
-                        <i className="ri-file-list-3-line" style={{ color: 'var(--admin-gold)' }}></i>
-                        Atelier Vouchers Ledger ({coupons.length})
-                      </h3>
-                      <button
-                        type="button"
-                        className="admin__btn-export py-1 px-3"
-                        onClick={loadDashboardData}
-                        title="Sync vouchers"
-                      >
-                        <i className="ri-refresh-line"></i> Sync
-                      </button>
-                    </div>
-
-                    <div className="admin__table-card">
-                      <div className="table-responsive">
-                        <table className="admin__table">
-                          <thead>
-                            <tr>
-                              <th>Voucher</th>
-                              <th>Privilege</th>
-                              <th>Threshold</th>
-                              <th>Status</th>
-                              <th className="text-end">Actions</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {coupons.length === 0 ? (
-                              <tr>
-                                <td colSpan="5" className="text-center py-4 text-muted">
-                                  No promotional vouchers minted yet.
-                                </td>
-                              </tr>
-                            ) : (
-                              coupons.map((coupon) => (
-                                <tr key={coupon.id}>
-                                  <td>
-                                    <div className="d-flex align-items-center gap-2">
-                                      <span
-                                        className="badge text-dark fw-bold px-2 py-1"
-                                        style={{ background: 'var(--admin-gold)', letterSpacing: '0.8px' }}
-                                      >
-                                        {coupon.code}
-                                      </span>
-                                    </div>
-                                    <div className="small text-muted mt-1" style={{ maxWidth: '180px' }}>
-                                      {coupon.description || 'VIP Privilege'}
-                                    </div>
-                                  </td>
-                                  <td>
-                                    <strong className="text-white">
-                                      {coupon.type === 'percentage'
-                                        ? `${coupon.value}% OFF`
-                                        : `$${coupon.value} OFF`}
-                                    </strong>
-                                    {coupon.maxDiscount && coupon.type === 'percentage' && (
-                                      <div className="small text-muted">Cap: ${coupon.maxDiscount}</div>
-                                    )}
-                                  </td>
-                                  <td>
-                                    <span className="text-muted small">
-                                      {Number(coupon.minOrderAmount) > 0
-                                        ? `Orders > $${coupon.minOrderAmount}`
-                                        : 'No minimum'}
-                                    </span>
-                                  </td>
-                                  <td>
-                                    <span
-                                      className={`admin__status-badge ${
-                                        coupon.active ? 'delivered' : 'pending'
-                                      }`}
-                                    >
-                                      {coupon.active ? '🟢 ACTIVE' : '⏸️ PAUSED'}
-                                    </span>
-                                  </td>
-                                  <td className="text-end">
-                                    <div className="d-flex align-items-center justify-content-end gap-1">
-                                      <button
-                                        type="button"
-                                        className="admin__btn-row-action"
-                                        onClick={() => handleToggleCoupon(coupon)}
-                                        title={coupon.active ? 'Pause voucher' : 'Activate voucher'}
-                                      >
-                                        <i
-                                          className={
-                                            coupon.active ? 'ri-pause-circle-line' : 'ri-play-circle-line'
-                                          }
-                                        ></i>
-                                      </button>
-                                      <button
-                                        type="button"
-                                        className="admin__btn-row-action text-danger"
-                                        onClick={() => handleDeleteCoupon(coupon)}
-                                        title="Delete voucher"
-                                      >
-                                        <i className="ri-delete-bin-line"></i>
-                                      </button>
-                                    </div>
-                                  </td>
-                                </tr>
-                              ))
-                            )}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  </div>
-                </Col>
-              </Row>
-            </motion.div>
-          )}
-        </Container>
+        </div>
       </div>
 
-      {/* ADD / EDIT PIECE MODAL */}
-      <AnimatePresence>
-        {isAddProductOpen && (
-          <div className="admin__modal-backdrop" onClick={closeProductForm}>
-            <motion.div
-              className="admin__modal-content"
-              onClick={(e) => e.stopPropagation()}
-              initial={{ opacity: 0, scale: 0.95, y: 15 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 15 }}
-            >
-              <div className="admin__modal-header">
-                <h3 className="admin__modal-title">
-                  <i className={editingProduct ? "ri-edit-line me-2" : "ri-add-circle-line me-2"}></i>
-                  {editingProduct ? 'Edit Atelier Piece' : 'Add New Atelier Piece'}
-                </h3>
-                <button
-                  type="button"
-                  className="admin__modal-close"
-                  onClick={closeProductForm}
-                >
-                  <i className="ri-close-line"></i>
-                </button>
-              </div>
+      {/* Modals */}
+      <ProductFormModal
+        isOpen={isAddProductOpen}
+        editingProduct={editingProduct}
+        productFormData={productFormData}
+        setProductFormData={setProductFormData}
+        imageUploading={imageUploading}
+        pendingUploadUrl={pendingUploadUrl}
+        handleProductImageUpload={handleProductImageUpload}
+        handleProductSubmit={handleProductSubmit}
+        closeProductForm={closeProductForm}
+      />
 
-              <form onSubmit={handleProductSubmit}>
-                <div className="admin__form-group">
-                  <label className="admin__form-label">Piece Title / Name *</label>
-                  <input
-                    type="text"
-                    className="admin__form-input"
-                    placeholder="e.g. Minimalist Travertine Dining Table"
-                    required
-                    value={productFormData.productName}
-                    onChange={(e) =>
-                      setProductFormData({ ...productFormData, productName: e.target.value })
-                    }
-                  />
-                </div>
+      <CourierDispatchModal
+        courierDispatchOrder={courierDispatchOrder}
+        setCourierDispatchOrder={setCourierDispatchOrder}
+        courierName={courierName}
+        setCourierName={setCourierName}
+        trackingNumber={trackingNumber}
+        setTrackingNumber={setTrackingNumber}
+        handleCourierSubmit={handleCourierSubmit}
+      />
 
-                <Row>
-                  <Col md="6">
-                    <div className="admin__form-group">
-                      <label className="admin__form-label">Category *</label>
-                      <select
-                        className="admin__form-select"
-                        value={productFormData.category}
-                        onChange={(e) =>
-                          setProductFormData({ ...productFormData, category: e.target.value })
-                        }
-                      >
-                        <option value="sofa">Sofa & Couches</option>
-                        <option value="chair">Armchairs & Lounge</option>
-                        <option value="table">Dining & Coffee Tables</option>
-                        <option value="lighting">Designer Lighting</option>
-                        <option value="decor">Home Accents & Mirrors</option>
-                      </select>
-                    </div>
-                  </Col>
-
-                  <Col md="6">
-                    <div className="admin__form-group">
-                      <label className="admin__form-label">Price (USD) *</label>
-                      <input
-                        type="number"
-                        className="admin__form-input"
-                        placeholder="e.g. 450"
-                        required
-                        value={productFormData.price}
-                        onChange={(e) =>
-                          setProductFormData({ ...productFormData, price: e.target.value })
-                        }
-                      />
-                    </div>
-                  </Col>
-                </Row>
-
-                <Row>
-                  <Col md="6">
-                    <div className="admin__form-group">
-                      <label className="admin__form-label">Noble Material</label>
-                      <input
-                        type="text"
-                        className="admin__form-input"
-                        placeholder="e.g. Carrara Marble & Solid Oak"
-                        value={productFormData.material}
-                        onChange={(e) =>
-                          setProductFormData({ ...productFormData, material: e.target.value })
-                        }
-                      />
-                    </div>
-                  </Col>
-
-                  <Col md="6">
-                    <div className="admin__form-group">
-                      <label className="admin__form-label">Available Stock Quantity (Units)</label>
-                      <input
-                        type="number"
-                        min="0"
-                        className="admin__form-input"
-                        placeholder="e.g. 15"
-                        value={productFormData.stockQuantity}
-                        onChange={(e) => {
-                          const val = parseInt(e.target.value, 10);
-                          const qty = isNaN(val) ? 0 : Math.max(0, val);
-                          setProductFormData({
-                            ...productFormData,
-                            stockQuantity: qty,
-                            inStock: qty > 0,
-                          });
-                        }}
-                        required
-                      />
-                    </div>
-                  </Col>
-                </Row>
-
-                <div className="admin__form-group">
-                  <label className="admin__form-label">Short Summary</label>
-                  <input
-                    type="text"
-                    className="admin__form-input"
-                    placeholder="Brief description for catalog..."
-                    value={productFormData.shortDesc}
-                    onChange={(e) =>
-                      setProductFormData({ ...productFormData, shortDesc: e.target.value })
-                    }
-                  />
-                </div>
-
-                {/* Enhanced Piece Image: File Upload or Web URL */}
-                <div className="admin__form-group">
-                  <label className="admin__form-label">
-                    <i className="ri-image-add-line me-1" style={{ color: 'var(--admin-gold)' }}></i>
-                    Piece Image (Upload File from Device or Enter Web URL)
-                  </label>
-
-                  <div className="d-flex flex-column gap-2">
-                    {/* File upload button */}
-                    <div className="d-flex align-items-center gap-2 flex-wrap">
-                      <input
-                        type="file"
-                        id="pieceImageFileInput"
-                        accept="image/*"
-                        className="d-none"
-                        disabled={imageUploading}
-                        onChange={handleProductImageUpload}
-                      />
-                      <label
-                        htmlFor="pieceImageFileInput"
-                        className="btn btn-sm btn-outline-warning d-flex align-items-center gap-2 px-3 py-2 cursor-pointer mb-0"
-                        style={{ borderRadius: '8px', cursor: 'pointer' }}
-                      >
-                        <i className={`${imageUploading ? 'ri-loader-4-line ri-spin' : 'ri-upload-cloud-2-line'} fs-5`}></i>
-                        <span>{imageUploading ? 'Uploading...' : 'Choose Image from Device'}</span>
-                      </label>
-                      <span className="text-muted small">PNG, JPG or WEBP up to 15MB (compressed and stored in Cloud Storage)</span>
-                    </div>
-
-                    {/* Or URL Input */}
-                    <div className="mt-1">
-                      <input
-                        type="text"
-                        className="admin__form-input"
-                        placeholder="Or paste an external image link (https://...)"
-                        value={productFormData.imgUrl}
-                        onChange={(e) =>
-                          setProductFormData({ ...productFormData, imgUrl: e.target.value })
-                        }
-                      />
-                    </div>
-
-                    {/* Live Preview Box */}
-                    {productFormData.imgUrl && (
-                      <div
-                        className="d-flex align-items-center justify-content-between p-2 mt-2 rounded"
-                        style={{
-                          background: 'rgba(255, 255, 255, 0.05)',
-                          border: '1px solid rgba(212, 175, 55, 0.4)',
-                        }}
-                      >
-                        <div className="d-flex align-items-center gap-3">
-                          <img
-                            src={productFormData.imgUrl}
-                            alt="Preview"
-                            style={{
-                              width: '56px',
-                              height: '56px',
-                              objectFit: 'cover',
-                              borderRadius: '8px',
-                              border: '1px solid var(--admin-gold)',
-                            }}
-                            onError={(e) => {
-                              e.currentTarget.style.display = 'none';
-                            }}
-                          />
-                          <div>
-                            <span className="text-white small fw-bold d-block">Image Preview Active</span>
-                            <span className="text-muted" style={{ fontSize: '0.72rem' }}>
-                              {productFormData.imgUrl.startsWith('data:')
-                                ? 'Legacy embedded image (use Migrate on the catalog tab)'
-                                : pendingUploadUrl && productFormData.imgUrl === pendingUploadUrl
-                                ? 'Uploaded to Cloud Storage (ready to save)'
-                                : 'Web URL Asset'}
-                            </span>
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-outline-danger"
-                          onClick={() => setProductFormData({ ...productFormData, imgUrl: '' })}
-                          title="Remove image"
-                        >
-                          <i className="ri-delete-bin-line"></i> Clear
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="d-flex justify-content-end gap-3 mt-4 pt-2 border-top border-secondary">
-                  <button
-                    type="button"
-                    className="btn btn-outline-light"
-                    onClick={closeProductForm}
-                  >
-                    Cancel
-                  </button>
-                  <button type="submit" className="admin__action-btn">
-                    <i className="ri-check-line"></i> {editingProduct ? 'Update Piece' : 'Save to Catalog'}
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* COURIER DISPATCH MODAL */}
-      <AnimatePresence>
-        {courierDispatchOrder && (
-          <div className="admin__modal-backdrop" onClick={() => setCourierDispatchOrder(null)}>
-            <motion.div
-              className="admin__modal-content"
-              onClick={(e) => e.stopPropagation()}
-              initial={{ opacity: 0, scale: 0.95, y: 15 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 15 }}
-            >
-              <div className="admin__modal-header">
-                <h3 className="admin__modal-title">
-                  <i className="ri-truck-line me-2"></i> Courier Dispatch & Logistics
-                </h3>
-                <button
-                  type="button"
-                  className="admin__modal-close"
-                  onClick={() => setCourierDispatchOrder(null)}
-                >
-                  <i className="ri-close-line"></i>
-                </button>
-              </div>
-
-              <form onSubmit={handleCourierSubmit}>
-                <p className="text-white small mb-3">
-                  Assign carrier and tracking reference for commission #{courierDispatchOrder.orderNumber}:
-                </p>
-
-                <div className="admin__form-group">
-                  <label className="admin__form-label">Courier Partner</label>
-                  <select
-                    className="admin__form-select"
-                    value={courierName}
-                    onChange={(e) => setCourierName(e.target.value)}
-                  >
-                    <option value="Atelier White-Glove">Atelier White-Glove Fleet</option>
-                    <option value="Aramex">Aramex Express</option>
-                    <option value="Bosta">Bosta Logistics</option>
-                    <option value="DHL">DHL Express</option>
-                    <option value="FedEx">FedEx International</option>
-                  </select>
-                </div>
-
-                <div className="admin__form-group">
-                  <label className="admin__form-label">Waybill / Tracking Code</label>
-                  <input
-                    type="text"
-                    className="admin__form-input"
-                    placeholder="e.g. EG-88349201"
-                    value={trackingNumber}
-                    onChange={(e) => setTrackingNumber(e.target.value)}
-                  />
-                </div>
-
-                <div className="d-flex justify-content-end gap-3 mt-4 pt-2 border-top border-secondary">
-                  <button
-                    type="button"
-                    className="btn btn-outline-light"
-                    onClick={() => setCourierDispatchOrder(null)}
-                  >
-                    Cancel
-                  </button>
-                  <button type="submit" className="admin__action-btn">
-                    <i className="ri-send-plane-line"></i> Confirm Dispatch & Mark Shipped
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* OFFICIAL ATELIER INVOICE MODAL */}
       <InvoiceModal
         order={selectedInvoiceOrder}
         isOpen={Boolean(selectedInvoiceOrder)}
         onClose={() => setSelectedInvoiceOrder(null)}
+      />
+
+      <ConfirmModal
+        isOpen={confirmState.isOpen}
+        onClose={closeConfirm}
+        onConfirm={runConfirmedAction}
+        title={confirmState.title}
+        badge={confirmState.badge}
+        message={confirmState.message}
+        confirmText={confirmState.confirmText}
+        cancelText={tr('Cancel', 'إلغاء')}
+        confirmVariant={confirmState.confirmVariant}
+        icon={confirmState.icon}
+        isLoading={confirmState.isLoading}
       />
     </Helmet>
   );

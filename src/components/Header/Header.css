@@ -502,6 +502,11 @@
   z-index: 1000;
 }
 
+[dir="rtl"] .profile__dropdown {
+  right: auto;
+  left: 0;
+}
+
 .profile__dropdown-header {
   display: flex;
   align-items: center;

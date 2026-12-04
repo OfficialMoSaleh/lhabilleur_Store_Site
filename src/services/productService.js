@@ -62,7 +62,14 @@ export const mergeCatalog = (firestoreList = []) => {
   // 3. Cloud Firestore live pieces (highest authority)
   firestoreList.forEach((p) => {
     const stockQty = resolveStock(p);
+    // Keep the bundled Arabic copy (productNameAr, materialAr, ...) when the
+    // Firestore document for the same piece has none of its own.
+    const base = map.get(p.id) || {};
+    const arabicFromBase = Object.fromEntries(
+      Object.entries(base).filter(([k, v]) => k.endsWith('Ar') && v && !p[k])
+    );
     map.set(p.id, {
+      ...arabicFromBase,
       ...p,
       stockQuantity: stockQty,
       stock: stockQty,

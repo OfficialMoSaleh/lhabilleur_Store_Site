@@ -1,4 +1,4 @@
-import { collection, addDoc, query, where, getDocs, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, query, where, getDocs, deleteDoc, doc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase.config';
 
 /**
@@ -65,4 +65,28 @@ export const addProductReview = async ({
     console.warn('Failed to persist review to Firestore, falling back to local session review:', error);
     return { id: `local-${Date.now()}`, ...newReview };
   }
+};
+
+/**
+ * Fetch all product reviews across the catalog (Admin Moderation)
+ */
+export const getAllReviews = async () => {
+  const snapshot = await getDocs(collection(db, 'reviews'));
+  const reviews = [];
+  snapshot.forEach((d) => {
+    reviews.push({ id: d.id, ...d.data() });
+  });
+  return reviews.sort((a, b) => {
+    const dateA = a.createdAt?.toDate ? a.createdAt.toDate() : new Date(a.createdAt || 0);
+    const dateB = b.createdAt?.toDate ? b.createdAt.toDate() : new Date(b.createdAt || 0);
+    return dateB - dateA;
+  });
+};
+
+/**
+ * Delete a review document from Firestore (Admin only)
+ */
+export const deleteReview = async (reviewId) => {
+  await deleteDoc(doc(db, 'reviews', reviewId));
+  return true;
 };

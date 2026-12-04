@@ -6,6 +6,8 @@ import { toast } from 'react-toastify';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import useAuth from '../custom-hooks/useAuth';
+import useLanguage from '../custom-hooks/useLanguage';
+import useAuthErrorMessage from '../custom-hooks/useAuthErrorMessage';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { updatePassword, updateProfile, EmailAuthProvider, reauthenticateWithCredential } from 'firebase/auth';
 import { auth, db } from '../firebase.config';
@@ -14,6 +16,9 @@ import '../styles/profile.css';
 
 const Profile = () => {
   const { currentUser } = useAuth();
+  const { lang, tr } = useLanguage();
+  const isAr = lang === 'ar';
+  const getAuthErrorMessage = useAuthErrorMessage();
 
   const [activeTab, setActiveTab] = useState('personal'); // 'personal' | 'address' | 'security'
   const [loading, setLoading] = useState(false);
@@ -106,10 +111,10 @@ const Profile = () => {
         localStorage.setItem('cachedAuthProfile', JSON.stringify(updated));
       } catch (e) {}
 
-      toast.success('Atelier Profile updated successfully!');
+      toast.success(tr('Atelier Profile updated successfully!', 'تم تحديث ملفك الشخصي بنجاح!'));
     } catch (err) {
       console.error('Error updating profile:', err);
-      toast.error(err.message || 'Failed to update profile.');
+      toast.error(isAr ? 'تعذّر تحديث الملف الشخصي.' : err.message || 'Failed to update profile.');
     } finally {
       setLoading(false);
     }
@@ -146,10 +151,10 @@ const Profile = () => {
         })
       );
 
-      toast.success('Default delivery address saved! Checkout will now pre-fill automatically.');
+      toast.success(tr('Default delivery address saved! Checkout will now pre-fill automatically.', 'تم حفظ عنوان التوصيل الافتراضي! سيتم ملء بيانات الطلب تلقائياً من الآن.'));
     } catch (err) {
       console.error('Error saving address:', err);
-      toast.error('Failed to save address.');
+      toast.error(tr('Failed to save address.', 'تعذّر حفظ العنوان.'));
     } finally {
       setLoading(false);
     }
@@ -161,12 +166,12 @@ const Profile = () => {
     if (!auth.currentUser) return;
 
     if (newPassword.length < 6) {
-      toast.error('New password must be at least 6 characters long.');
+      toast.error(tr('New password must be at least 6 characters long.', 'يجب ألا تقل كلمة المرور الجديدة عن 6 أحرف.'));
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      toast.error('Passwords do not match.');
+      toast.error(tr('Passwords do not match.', 'كلمتا المرور غير متطابقتين.'));
       return;
     }
 
@@ -179,18 +184,18 @@ const Profile = () => {
       }
 
       await updatePassword(auth.currentUser, newPassword);
-      toast.success('Password updated successfully!');
+      toast.success(tr('Password updated successfully!', 'تم تحديث كلمة المرور بنجاح!'));
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
     } catch (err) {
       console.error('Error updating password:', err);
-      if (err.code === 'auth/wrong-password') {
-        toast.error('Incorrect current password.');
+      if (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
+        toast.error(tr('Incorrect current password.', 'كلمة المرور الحالية غير صحيحة.'));
       } else if (err.code === 'auth/requires-recent-login') {
-        toast.error('Security verification required. Please re-enter your current password.');
+        toast.error(tr('Security verification required. Please re-enter your current password.', 'مطلوب التحقق الأمني. يرجى إعادة إدخال كلمة المرور الحالية.'));
       } else {
-        toast.error(err.message || 'Failed to update password.');
+        toast.error(isAr ? getAuthErrorMessage(err) : err.message || 'Failed to update password.');
       }
     } finally {
       setSecurityLoading(false);
@@ -200,8 +205,8 @@ const Profile = () => {
   const initialLetter = (displayName || currentUser?.email || 'M').charAt(0).toUpperCase();
 
   return (
-    <Helmet title="My Profile | L'HABILLEUR Atelier">
-      <CommonSection title="Client Account & Settings" />
+    <Helmet title={tr('My Profile', 'حسابي')}>
+      <CommonSection title={isAr ? "حساب العميل والإعدادات" : "Client Account & Settings"} />
 
       <section className="profile__section">
         <Container className="profile__container">
@@ -223,10 +228,11 @@ const Profile = () => {
                 </div>
 
                 <div className="profile__details">
-                  <h3>{displayName || 'Distinguished Member'}</h3>
+                  <h3>{displayName || tr('Distinguished Member', 'عضو مميز')}</h3>
                   <p>{currentUser?.email}</p>
                   <span className="profile__role-tag">
-                    <i className="ri-shield-star-line"></i> {currentUser?.role || 'Customer'}
+                    <i className="ri-shield-star-line"></i>{' '}
+                    {currentUser?.role === 'admin' ? tr('Admin', 'مدير') : currentUser?.role && currentUser.role !== 'customer' ? currentUser.role : tr('Customer', 'عميل')}
                   </span>
                 </div>
               </div>
@@ -235,16 +241,16 @@ const Profile = () => {
               <div className="profile__quick-stats">
                 <div className="profile__stat-box">
                   <div className="profile__stat-num">{userOrders.length}</div>
-                  <div className="profile__stat-label">Orders</div>
+                  <div className="profile__stat-label">{isAr ? 'الطلبات' : 'Orders'}</div>
                 </div>
                 <div className="profile__stat-box">
                   <div className="profile__stat-num">
                     {userOrders.filter((o) => (o.status || '').toLowerCase() === 'delivered').length}
                   </div>
-                  <div className="profile__stat-label">Delivered</div>
+                  <div className="profile__stat-label">{isAr ? 'تم التسليم' : 'Delivered'}</div>
                 </div>
                 <Link to="/orders" className="profile__save-btn" style={{ textDecoration: 'none' }}>
-                  <i className="ri-shopping-bag-3-line"></i> View Orders
+                  <i className="ri-shopping-bag-3-line"></i> {isAr ? 'عرض الطلبات' : 'View Orders'}
                 </Link>
               </div>
             </div>
@@ -256,19 +262,19 @@ const Profile = () => {
               className={`profile__tab-button ${activeTab === 'personal' ? 'active' : ''}`}
               onClick={() => setActiveTab('personal')}
             >
-              <i className="ri-user-settings-line"></i> Personal Details
+              <i className="ri-user-settings-line"></i> {tr('Personal Details', 'البيانات الشخصية')}
             </button>
             <button
               className={`profile__tab-button ${activeTab === 'address' ? 'active' : ''}`}
               onClick={() => setActiveTab('address')}
             >
-              <i className="ri-map-pin-user-line"></i> Address Book
+              <i className="ri-map-pin-user-line"></i> {tr('Address Book', 'دفتر العناوين')}
             </button>
             <button
               className={`profile__tab-button ${activeTab === 'security' ? 'active' : ''}`}
               onClick={() => setActiveTab('security')}
             >
-              <i className="ri-lock-password-line"></i> Security & Password
+              <i className="ri-lock-password-line"></i> {tr('Security & Password', 'الأمان وكلمة المرور')}
             </button>
           </div>
 
@@ -281,21 +287,21 @@ const Profile = () => {
               transition={{ duration: 0.25 }}
             >
               <div className="profile__card-title">
-                <i className="ri-user-smile-line"></i> Personal Information
+                <i className="ri-user-smile-line"></i> {tr('Personal Information', 'المعلومات الشخصية')}
               </div>
               <p className="profile__card-subtitle">
-                Manage your public atelier name, contact details, and custom avatar.
+                {tr('Manage your public atelier name, contact details, and custom avatar.', 'أدر اسمك الظاهر وبيانات التواصل وصورتك الشخصية.')}
               </p>
 
               <form onSubmit={handleSavePersonalInfo}>
                 <Row>
                   <Col md={6}>
                     <div className="profile__form-group">
-                      <label>Full Display Name</label>
+                      <label>{tr('Full Display Name', 'الاسم الظاهر بالكامل')}</label>
                       <input
                         type="text"
                         className="profile__input"
-                        placeholder="e.g. Mohamed Saleh"
+                        placeholder={tr('e.g. Mohamed Saleh', 'مثال: محمد صالح')}
                         value={displayName}
                         onChange={(e) => setDisplayName(e.target.value)}
                         required
@@ -304,13 +310,13 @@ const Profile = () => {
                   </Col>
                   <Col md={6}>
                     <div className="profile__form-group">
-                      <label>Registered Email Address</label>
+                      <label>{tr('Registered Email Address', 'البريد الإلكتروني المسجّل')}</label>
                       <input
                         type="email"
                         className="profile__input"
                         value={currentUser?.email || ''}
                         disabled
-                        title="Registered account email"
+                        title={tr('Registered account email', 'البريد الإلكتروني المسجّل للحساب')}
                       />
                     </div>
                   </Col>
@@ -319,7 +325,7 @@ const Profile = () => {
                 <Row>
                   <Col md={6}>
                     <div className="profile__form-group">
-                      <label>Phone Number (for Courier & White-Glove Updates)</label>
+                      <label>{tr('Phone Number (for Courier & White-Glove Updates)', 'رقم الهاتف (لتحديثات المندوب وخدمة التوصيل الخاصة)')}</label>
                       <input
                         type="tel"
                         className="profile__input"
@@ -331,7 +337,7 @@ const Profile = () => {
                   </Col>
                   <Col md={6}>
                     <div className="profile__form-group">
-                      <label>Avatar Photo URL (Optional)</label>
+                      <label>{tr('Avatar Photo URL (Optional)', 'رابط الصورة الشخصية (اختياري)')}</label>
                       <input
                         type="url"
                         className="profile__input"
@@ -346,11 +352,11 @@ const Profile = () => {
                 <button type="submit" className="profile__save-btn mt-3" disabled={loading}>
                   {loading ? (
                     <>
-                      <i className="ri-loader-4-line ri-spin"></i> Saving...
+                      <i className="ri-loader-4-line ri-spin"></i> {tr('Saving...', 'جارٍ الحفظ...')}
                     </>
                   ) : (
                     <>
-                      <i className="ri-check-line"></i> Save Changes
+                      <i className="ri-check-line"></i> {tr('Save Changes', 'حفظ التغييرات')}
                     </>
                   )}
                 </button>
@@ -367,19 +373,19 @@ const Profile = () => {
               transition={{ duration: 0.25 }}
             >
               <div className="profile__card-title">
-                <i className="ri-truck-line"></i> Saved Delivery Address
+                <i className="ri-truck-line"></i> {tr('Saved Delivery Address', 'عنوان التوصيل المحفوظ')}
               </div>
               <p className="profile__card-subtitle">
-                Save your standard residence or design office address to enjoy instant pre-filled express checkout.
+                {tr('Save your standard residence or design office address to enjoy instant pre-filled express checkout.', 'احفظ عنوان منزلك أو مكتبك لتستمتع بإتمام طلبات أسرع ببيانات معبأة مسبقاً.')}
               </p>
 
               <form onSubmit={handleSaveAddress}>
                 <div className="profile__form-group">
-                  <label>Street Address / Apartment / Suite</label>
+                  <label>{tr('Street Address / Apartment / Suite', 'العنوان / الشقة / الوحدة')}</label>
                   <input
                     type="text"
                     className="profile__input"
-                    placeholder="e.g. 15 El-Gezira St, Zamalek, 4th Floor"
+                    placeholder={tr('e.g. 15 El-Gezira St, Zamalek, 4th Floor', 'مثال: 15 شارع الجزيرة، الزمالك، الدور الرابع')}
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
                     required
@@ -389,11 +395,11 @@ const Profile = () => {
                 <Row>
                   <Col md={4}>
                     <div className="profile__form-group">
-                      <label>City / District</label>
+                      <label>{tr('City / District', 'المدينة / الحي')}</label>
                       <input
                         type="text"
                         className="profile__input"
-                        placeholder="e.g. Cairo"
+                        placeholder={tr('e.g. Cairo', 'مثال: القاهرة')}
                         value={city}
                         onChange={(e) => setCity(e.target.value)}
                         required
@@ -402,7 +408,7 @@ const Profile = () => {
                   </Col>
                   <Col md={4}>
                     <div className="profile__form-group">
-                      <label>Postal / Zip Code</label>
+                      <label>{tr('Postal / Zip Code', 'الرمز البريدي')}</label>
                       <input
                         type="text"
                         className="profile__input"
@@ -414,7 +420,7 @@ const Profile = () => {
                   </Col>
                   <Col md={4}>
                     <div className="profile__form-group">
-                      <label>Country</label>
+                      <label>{tr('Country', 'الدولة')}</label>
                       <input
                         type="text"
                         className="profile__input"
@@ -429,11 +435,11 @@ const Profile = () => {
                 <button type="submit" className="profile__save-btn mt-3" disabled={loading}>
                   {loading ? (
                     <>
-                      <i className="ri-loader-4-line ri-spin"></i> Saving...
+                      <i className="ri-loader-4-line ri-spin"></i> {tr('Saving...', 'جارٍ الحفظ...')}
                     </>
                   ) : (
                     <>
-                      <i className="ri-save-3-line"></i> Save Delivery Address
+                      <i className="ri-save-3-line"></i> {tr('Save Delivery Address', 'حفظ عنوان التوصيل')}
                     </>
                   )}
                 </button>
@@ -450,19 +456,19 @@ const Profile = () => {
               transition={{ duration: 0.25 }}
             >
               <div className="profile__card-title">
-                <i className="ri-shield-keyhole-line"></i> Account Security & Credentials
+                <i className="ri-shield-keyhole-line"></i> {tr('Account Security & Credentials', 'أمان الحساب وبيانات الدخول')}
               </div>
               <p className="profile__card-subtitle">
-                Ensure your atelier credentials remain private and up to date.
+                {tr('Ensure your atelier credentials remain private and up to date.', 'حافظ على سرية بيانات دخولك وتحديثها باستمرار.')}
               </p>
 
               <form onSubmit={handleChangePassword}>
                 <div className="profile__form-group">
-                  <label>Current Password</label>
+                  <label>{tr('Current Password', 'كلمة المرور الحالية')}</label>
                   <input
                     type="password"
                     className="profile__input"
-                    placeholder="Enter current password"
+                    placeholder={tr('Enter current password', 'أدخل كلمة المرور الحالية')}
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
                     required
@@ -472,7 +478,7 @@ const Profile = () => {
                 <Row>
                   <Col md={6}>
                     <div className="profile__form-group">
-                      <label>New Password (min 6 characters)</label>
+                      <label>{tr('New Password (min 6 characters)', 'كلمة المرور الجديدة (6 أحرف على الأقل)')}</label>
                       <input
                         type="password"
                         className="profile__input"
@@ -485,7 +491,7 @@ const Profile = () => {
                   </Col>
                   <Col md={6}>
                     <div className="profile__form-group">
-                      <label>Confirm New Password</label>
+                      <label>{tr('Confirm New Password', 'تأكيد كلمة المرور الجديدة')}</label>
                       <input
                         type="password"
                         className="profile__input"
@@ -501,11 +507,11 @@ const Profile = () => {
                 <button type="submit" className="profile__save-btn mt-3" disabled={securityLoading}>
                   {securityLoading ? (
                     <>
-                      <i className="ri-loader-4-line ri-spin"></i> Updating...
+                      <i className="ri-loader-4-line ri-spin"></i> {tr('Updating...', 'جارٍ التحديث...')}
                     </>
                   ) : (
                     <>
-                      <i className="ri-lock-unlock-line"></i> Update Password
+                      <i className="ri-lock-unlock-line"></i> {tr('Update Password', 'تحديث كلمة المرور')}
                     </>
                   )}
                 </button>

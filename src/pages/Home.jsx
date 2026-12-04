@@ -9,8 +9,10 @@ import Services from "../services/Services";
 import ProductsList from "../components/Ui/ProductsList";
 import counterImg from "../assets/images/counter-timer-img.png";
 import Clock from "../components/Ui/Clock";
+import useLanguage from "../custom-hooks/useLanguage";
 
 function Home() {
+  const { t, tr, isRtl } = useLanguage();
   const [sofaProducts, setSofaProducts] = useState([]);
   const [chairProducts, setChairProducts] = useState([]);
   const [tableProducts, setTableProducts] = useState([]);
@@ -38,22 +40,22 @@ function Home() {
   }, []);
 
   return (
-    <Helmet title={"Home | L'HABILLEUR Atelier"}>
+    <Helmet title={t("nav_home")}>
       {/* Hero Showcase Section */}
       <section className="hero__section">
         <Container>
           <Row className="align-items-center g-4">
             <Col lg="6" md="6">
               <div className="hero__content">
-                <p className="hero__subtitle">Curated Furniture Atelier &bull; {year}</p>
-                <h1>Make Your Interior Minimalistic & Timeless</h1>
+                <p className="hero__subtitle">{t('home_hero_sub')} &bull; {year}</p>
+                <h1>{t('home_hero_title')}</h1>
                 <p className="hero__desc">
-                  Discover refined furniture and architectural living pieces handcrafted with passionate Scandinavian craftsmanship, sustainable solid oak, and tactile natural textiles.
+                  {t('home_hero_desc')}
                 </p>
 
                 <Link to="/shop" className="buy__btn">
-                  <span>Explore Furniture Collection</span>
-                  <i className="ri-arrow-right-line"></i>
+                  <span>{t('home_hero_btn')}</span>
+                  <i className={isRtl ? "ri-arrow-left-line" : "ri-arrow-right-line"}></i>
                 </Link>
               </div>
             </Col>
@@ -62,7 +64,7 @@ function Home() {
               <div className="hero__img">
                 <img
                   src={heroImg}
-                  alt="L'Habilleur Showcase"
+                  alt={tr("L'Habilleur Showcase", "تشكيلة لابييه")}
                   width="600"
                   height="380"
                   fetchpriority="high"
@@ -82,8 +84,8 @@ function Home() {
           <Row>
             <Col lg="12">
               <div className="section__header-wrap text-center">
-                <span className="section__subtitle">Living Room Collection</span>
-                <h2 className="section__title">Sofas & Sectionals</h2>
+                <span className="section__subtitle">{t('home_living_sub')}</span>
+                <h2 className="section__title">{t('home_sofas_title')}</h2>
               </div>
             </Col>
             <ProductsList data={sofaProducts} />
@@ -97,8 +99,8 @@ function Home() {
           <Row>
             <Col lg="12">
               <div className="section__header-wrap text-center">
-                <span className="section__subtitle">Dining & Living Surfaces</span>
-                <h2 className="section__title">Dining & Coffee Tables</h2>
+                <span className="section__subtitle">{t('home_dining_sub')}</span>
+                <h2 className="section__title">{t('home_tables_title')}</h2>
               </div>
             </Col>
             <ProductsList data={tableProducts} />
@@ -113,20 +115,20 @@ function Home() {
             <Row className="align-items-center">
               <Col lg="6" md="12" className="count__down-col">
                 <div className="clock__top-content">
-                  <h4>Limited Atelier Commission</h4>
-                  <h3>Handcrafted Nordic Armchair</h3>
+                  <h4>{t('home_offer_sub')}</h4>
+                  <h3>{t('home_offer_title')}</h3>
                 </div>
                 <Clock />
 
                 <Link to="/shop?category=chair" className="store__btn">
-                  <span>Explore Armchairs</span>
-                  <i className="ri-arrow-right-line"></i>
+                  <span>{t('home_offer_btn')}</span>
+                  <i className={isRtl ? "ri-arrow-left-line" : "ri-arrow-right-line"}></i>
                 </Link>
               </Col>
               <Col lg="6" md="12" className="text-end counter__img">
                 <img
                   src={counterImg}
-                  alt="Armchair offer"
+                  alt={tr("Armchair offer", "عرض الكرسي")}
                   width="450"
                   height="280"
                   loading="lazy"
@@ -144,8 +146,8 @@ function Home() {
           <Row>
             <Col lg="12">
               <div className="section__header-wrap text-center">
-                <span className="section__subtitle">Sculptural Seating</span>
-                <h2 className="section__title">Lounge & Accent Chairs</h2>
+                <span className="section__subtitle">{t('home_chairs_sub')}</span>
+                <h2 className="section__title">{t('home_chairs_title')}</h2>
               </div>
             </Col>
             <ProductsList data={chairProducts} />
@@ -159,8 +161,8 @@ function Home() {
           <Row>
             <Col lg="12">
               <div className="section__header-wrap text-center">
-                <span className="section__subtitle">Ambiance & Fine Details</span>
-                <h2 className="section__title">Lighting & Home Accents</h2>
+                <span className="section__subtitle">{t('home_lighting_sub')}</span>
+                <h2 className="section__title">{t('home_lighting_title')}</h2>
               </div>
             </Col>
             <ProductsList data={[...lightingProducts, ...decorProducts]} />

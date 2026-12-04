@@ -1,10 +1,12 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import useAuth from '../../custom-hooks/useAuth';
+import useLanguage from '../../custom-hooks/useLanguage';
 
 const ProtectedRoute = ({ children }) => {
   const { currentUser, loading } = useAuth();
   const location = useLocation();
+  const { tr } = useLanguage();
 
   if (loading) {
     return (
@@ -17,9 +19,9 @@ const ProtectedRoute = ({ children }) => {
           role="status"
           style={{ width: '3rem', height: '3rem', color: 'var(--primary-color)' }}
         >
-          <span className="visually-hidden">Loading...</span>
+          <span className="visually-hidden">{tr('Loading...', 'جارٍ التحميل...')}</span>
         </div>
-        <p className="text-muted fw-semibold">Authenticating...</p>
+        <p className="text-muted fw-semibold">{tr('Authenticating...', 'جارٍ التحقق من الحساب...')}</p>
       </div>
     );
   }

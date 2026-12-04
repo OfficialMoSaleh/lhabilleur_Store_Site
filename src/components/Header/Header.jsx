@@ -12,27 +12,29 @@ import { toast } from "react-toastify";
 import QuickSearchModal from "../Ui/QuickSearchModal";
 import ConfirmModal from "../Ui/ConfirmModal";
 import AnnouncementBar from "./AnnouncementBar";
+import useLanguage from "../../custom-hooks/useLanguage";
 
 // 5 Focused links on desktop for calm spacing
 const desktopNavLinks = [
-  { path: "/shop", display: "Collection" },
-  { path: "/about", display: "The Atelier" },
-  { path: "/lookbook", display: "Lookbook" },
-  { path: "/services", display: "Services" },
-  { path: "/contact", display: "Showrooms" },
+  { path: "/shop", key: "nav_shop", display: "Collection" },
+  { path: "/about", key: "nav_about", display: "The Atelier" },
+  { path: "/lookbook", key: "nav_lookbook", display: "Lookbook" },
+  { path: "/services", key: "nav_services", display: "Services" },
+  { path: "/contact", key: "nav_contact", display: "Showrooms" },
 ];
 
 // Full navigation inside mobile drawer
 const mobileNavLinks = [
-  { path: "/", display: "Home", icon: "ri-home-4-line" },
-  { path: "/shop", display: "Collection", icon: "ri-store-2-line" },
-  { path: "/about", display: "The Atelier & Story", icon: "ri-compass-3-line" },
-  { path: "/lookbook", display: "Editorial Lookbook", icon: "ri-layout-masonry-line" },
-  { path: "/services", display: "Bespoke Services", icon: "ri-pencil-ruler-2-line" },
-  { path: "/contact", display: "Flagship Showrooms", icon: "ri-map-pin-2-line" },
+  { path: "/", key: "nav_home", display: "Home", icon: "ri-home-4-line" },
+  { path: "/shop", key: "nav_shop", display: "Collection", icon: "ri-store-2-line" },
+  { path: "/about", key: "nav_about", display: "The Atelier & Story", icon: "ri-compass-3-line" },
+  { path: "/lookbook", key: "nav_lookbook", display: "Editorial Lookbook", icon: "ri-layout-masonry-line" },
+  { path: "/services", key: "nav_services", display: "Bespoke Services", icon: "ri-pencil-ruler-2-line" },
+  { path: "/contact", key: "nav_contact", display: "Flagship Showrooms", icon: "ri-map-pin-2-line" },
 ];
 
 const Header = () => {
+  const { lang, toggleLanguage, t, tr } = useLanguage();
   const headerRef = useRef(null);
   const profileActionRef = useRef(null);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -116,10 +118,10 @@ const Header = () => {
     setIsMobileDrawerOpen(false);
     try {
       await signOut(auth);
-      toast.success("Successfully logged out");
+      toast.success(tr("Successfully logged out", "تم تسجيل الخروج بنجاح"));
       navigate("/login");
     } catch (err) {
-      toast.error(err.message || "Failed to log out");
+      toast.error(err.message || tr("Failed to log out", "تعذّر تسجيل الخروج"));
     }
   };
 
@@ -127,7 +129,7 @@ const Header = () => {
     setIsProfileOpen((prev) => !prev);
   };
 
-  const displayName = currentUser?.displayName || currentUser?.email?.split("@")[0] || "Member";
+  const displayName = currentUser?.displayName || currentUser?.email?.split("@")[0] || tr("Member", "عضو");
   const userInitial = displayName.charAt(0).toUpperCase();
   // UI only: shows the admin link. Access is enforced by AdminRoute + firestore.rules.
   const isAdmin = currentUser?.role === 'admin';
@@ -144,15 +146,15 @@ const Header = () => {
             <div className="nav__wrapper">
               {/* Brand Logo */}
               <NavLink to={"/"} className="logo">
-                <img src={logo} alt="L'Habilleur Logo" width="28" height="28" />
+                <img src={logo} alt={tr("L'Habilleur Logo", "شعار لابييه")} width="28" height="28" />
                 <div className="logo__text">
                   <span className="logo__brand-title">L'HABILLEUR</span>
-                  <span>ATELIER</span>
+                  <span>{tr("ATELIER", "أتيليه")}</span>
                 </div>
               </NavLink>
 
               {/* Desktop Navigation Links (Hidden on <= 991px) */}
-              <nav className="navigation d-none d-lg-flex" aria-label="Desktop menu">
+              <nav className="navigation d-none d-lg-flex" aria-label={tr("Desktop menu", "القائمة الرئيسية")}>
                 <ul className="menu">
                   {desktopNavLinks.map((item, index) => (
                     <li className="nav__item" key={index}>
@@ -162,7 +164,7 @@ const Header = () => {
                           isActive ? "active-link" : ""
                         }
                       >
-                        {item.display}
+                        {t(item.key)}
                       </NavLink>
                     </li>
                   ))}
@@ -171,13 +173,25 @@ const Header = () => {
 
               {/* Header Right Icons & Actions */}
               <div className="nav__icons">
+                {/* Language Toggle (AR / EN) */}
+                <button
+                  type="button"
+                  className="header__icon-btn"
+                  onClick={toggleLanguage}
+                  title={tr("Switch to Arabic", "التبديل إلى الإنجليزية")}
+                  aria-label={tr("Toggle Language", "تبديل اللغة")}
+                  style={{ width: "auto", padding: "0 10px", fontSize: "0.78rem", fontWeight: 700 }}
+                >
+                  {lang === "ar" ? "EN" : "عربي"}
+                </button>
+
                 {/* Instant Search Button */}
                 <button
                   type="button"
                   className="header__icon-btn"
                   onClick={() => setIsSearchOpen(true)}
-                  title="Search Atelier Collection"
-                  aria-label="Search"
+                  title={tr("Search Atelier Collection", "ابحث في مجموعة الأتيليه")}
+                  aria-label={tr("Search", "بحث")}
                 >
                   <i className="ri-search-line"></i>
                 </button>
@@ -187,8 +201,8 @@ const Header = () => {
                   type="button"
                   className="header__icon-btn"
                   onClick={() => navigate("/wishlist")}
-                  title="Saved Pieces"
-                  aria-label="Wishlist"
+                  title={t("hdr_saved_pieces")}
+                  aria-label={t("nav_wishlist")}
                 >
                   <i className="ri-heart-3-line"></i>
                   {wishlistQuantity > 0 && (
@@ -201,8 +215,8 @@ const Header = () => {
                   type="button"
                   className="header__icon-btn"
                   onClick={() => navigate("/cart")}
-                  title="Shopping Bag"
-                  aria-label="Shopping Cart"
+                  title={t("hdr_shopping_bag")}
+                  aria-label={tr("Shopping Cart", "سلة التسوق")}
                 >
                   <i className="ri-shopping-bag-line"></i>
                   {totalQuantity > 0 && (
@@ -217,7 +231,7 @@ const Header = () => {
                       type="button"
                       className="profile__trigger-btn"
                       onClick={toggleProfileActions}
-                      aria-label="Toggle user profile menu"
+                      aria-label={tr("Toggle user profile menu", "فتح قائمة الحساب")}
                     >
                       {currentUser.photoURL && !avatarError ? (
                         <img
@@ -266,7 +280,7 @@ const Header = () => {
                               <h6 className="profile__dropdown-name">{displayName}</h6>
                               <p className="profile__dropdown-email">{currentUser.email}</p>
                               <span className="profile__dropdown-badge">
-                                <i className="ri-shield-check-fill"></i> Verified Member
+                                <i className="ri-shield-check-fill"></i> {t('hdr_verified')}
                               </span>
                             </div>
                           </div>
@@ -274,6 +288,21 @@ const Header = () => {
                           <div className="profile__dropdown-divider"></div>
 
                           <ul className="profile__dropdown-list">
+                            <li>
+                              <Link
+                                to="/profile"
+                                className="profile__dropdown-link"
+                                onClick={() => setIsProfileOpen(false)}
+                              >
+                                <div className="profile__dropdown-icon">
+                                  <i className="ri-user-settings-line"></i>
+                                </div>
+                                <div className="profile__dropdown-text">
+                                  <span>{t('nav_profile')}</span>
+                                  <small>{lang === 'ar' ? 'الحساب والعنوان والأمان' : 'Account, address & security'}</small>
+                                </div>
+                              </Link>
+                            </li>
                             {isAdmin && (
                               <li>
                                 <Link
@@ -298,8 +327,8 @@ const Header = () => {
                                     <i className="ri-shield-flash-line"></i>
                                   </div>
                                   <div className="profile__dropdown-text">
-                                    <span style={{ color: '#d4af37', fontWeight: '800' }}>Command Center</span>
-                                    <small style={{ color: '#c59b27', fontWeight: '600' }}>Atelier Admin Mode</small>
+                                    <span style={{ color: '#d4af37', fontWeight: '800' }}>{t('hdr_cmd_center')}</span>
+                                    <small style={{ color: '#c59b27', fontWeight: '600' }}>{t('hdr_admin_mode')}</small>
                                   </div>
                                 </Link>
                               </li>
@@ -315,8 +344,8 @@ const Header = () => {
                                   <i className="ri-user-settings-line"></i>
                                 </div>
                                 <div className="profile__dropdown-text">
-                                  <span>My Profile</span>
-                                  <small>Account, address & security</small>
+                                  <span>{t('nav_profile')}</span>
+                                  <small>{tr('Account, address & security', 'الحساب والعنوان والأمان')}</small>
                                 </div>
                               </Link>
                             </li>
@@ -331,8 +360,8 @@ const Header = () => {
                                   <i className="ri-shopping-bag-3-line"></i>
                                 </div>
                                 <div className="profile__dropdown-text">
-                                  <span>My Orders</span>
-                                  <small>Track active shipments</small>
+                                  <span>{t('nav_orders')}</span>
+                                  <small>{lang === 'ar' ? 'تتبع الشحنات النشطة' : 'Track active shipments'}</small>
                                 </div>
                               </Link>
                             </li>
@@ -347,8 +376,12 @@ const Header = () => {
                                   <i className="ri-heart-3-line"></i>
                                 </div>
                                 <div className="profile__dropdown-text">
-                                  <span>Saved Pieces</span>
-                                  <small>{wishlistQuantity} item{wishlistQuantity === 1 ? '' : 's'} saved</small>
+                                  <span>{t('hdr_saved_pieces')}</span>
+                                  <small>
+                                    {lang === 'ar'
+                                      ? `${wishlistQuantity} قطعة محفوظة`
+                                      : `${wishlistQuantity} item${wishlistQuantity === 1 ? '' : 's'} saved`}
+                                  </small>
                                 </div>
                               </Link>
                             </li>
@@ -363,8 +396,12 @@ const Header = () => {
                                   <i className="ri-shopping-cart-2-line"></i>
                                 </div>
                                 <div className="profile__dropdown-text">
-                                  <span>Shopping Bag</span>
-                                  <small>{totalQuantity} item{totalQuantity === 1 ? '' : 's'} added</small>
+                                  <span>{t('hdr_shopping_bag')}</span>
+                                  <small>
+                                    {lang === 'ar'
+                                      ? `${totalQuantity} قطعة مضافة`
+                                      : `${totalQuantity} item${totalQuantity === 1 ? '' : 's'} added`}
+                                  </small>
                                 </div>
                               </Link>
                             </li>
@@ -379,8 +416,8 @@ const Header = () => {
                                   <i className="ri-store-2-line"></i>
                                 </div>
                                 <div className="profile__dropdown-text">
-                                  <span>Browse Atelier</span>
-                                  <small>Explore full catalogue</small>
+                                  <span>{lang === 'ar' ? 'تصفح الأتيليه' : 'Browse Atelier'}</span>
+                                  <small>{lang === 'ar' ? 'استكشف الكتالوج الكامل' : 'Explore full catalogue'}</small>
                                 </div>
                               </Link>
                             </li>
@@ -397,7 +434,7 @@ const Header = () => {
                             }}
                           >
                             <i className="ri-logout-box-r-line"></i>
-                            <span>Sign Out</span>
+                            <span>{t('nav_logout')}</span>
                           </button>
                         </motion.div>
                       )}
@@ -412,7 +449,7 @@ const Header = () => {
                         isActive ? "auth-link-login active" : "auth-link-login"
                       }
                     >
-                      Sign In
+                      {t('nav_login')}
                     </NavLink>
                     <NavLink
                       to="/signup"
@@ -420,7 +457,7 @@ const Header = () => {
                         isActive ? "auth-link-signup active" : "auth-link-signup"
                       }
                     >
-                      Register
+                      {tr('Register', 'إنشاء حساب')}
                     </NavLink>
                   </div>
                 )}
@@ -430,8 +467,8 @@ const Header = () => {
                   type="button"
                   className="header__icon-btn mobile__menu-btn d-lg-none"
                   onClick={() => setIsMobileDrawerOpen(true)}
-                  aria-label="Open mobile menu"
-                  title="Menu"
+                  aria-label={tr("Open mobile menu", "فتح القائمة")}
+                  title={tr("Menu", "القائمة")}
                 >
                   <i className="ri-menu-3-line"></i>
                 </button>
@@ -459,17 +496,17 @@ const Header = () => {
               {/* Drawer Top Bar */}
               <div className="mobile-drawer__header">
                 <div className="logo">
-                  <img src={logo} alt="L'Habilleur Logo" width="28" height="28" />
+                  <img src={logo} alt={tr("L'Habilleur Logo", "شعار لابييه")} width="28" height="28" />
                   <div className="logo__text">
                     <span className="logo__brand-title">L'HABILLEUR</span>
-                    <span>ATELIER</span>
+                    <span>{tr("ATELIER", "أتيليه")}</span>
                   </div>
                 </div>
                 <button
                   type="button"
                   className="mobile-drawer__close"
                   onClick={() => setIsMobileDrawerOpen(false)}
-                  aria-label="Close navigation"
+                  aria-label={tr("Close navigation", "إغلاق القائمة")}
                 >
                   <i className="ri-close-line"></i>
                 </button>
@@ -477,7 +514,7 @@ const Header = () => {
 
               {/* Drawer Main Navigation Links */}
               <div className="mobile-drawer__body">
-                <span className="mobile-drawer__section-label">Navigation</span>
+                <span className="mobile-drawer__section-label">{t('hdr_navigation')}</span>
                 <ul className="mobile-drawer__links">
                   {mobileNavLinks.map((item, idx) => (
                     <li key={idx}>
@@ -490,7 +527,7 @@ const Header = () => {
                         onClick={() => setIsMobileDrawerOpen(false)}
                       >
                         <i className={item.icon}></i>
-                        <span>{item.display}</span>
+                        <span>{t(item.key)}</span>
                       </NavLink>
                     </li>
                   ))}
@@ -499,7 +536,7 @@ const Header = () => {
                 <div className="mobile-drawer__divider"></div>
 
                 {/* Quick Utility Links */}
-                <span className="mobile-drawer__section-label">Quick Access</span>
+                <span className="mobile-drawer__section-label">{t('hdr_quick_access')}</span>
                 <div className="mobile-drawer__quick">
                   <Link
                     to="/wishlist"
@@ -508,7 +545,7 @@ const Header = () => {
                   >
                     <div className="d-flex align-items-center gap-2">
                       <i className="ri-heart-3-line"></i>
-                      <span>Saved Pieces</span>
+                      <span>{t('hdr_saved_pieces')}</span>
                     </div>
                     {wishlistQuantity > 0 && (
                       <span className="badge bg-danger rounded-pill">{wishlistQuantity}</span>
@@ -522,7 +559,7 @@ const Header = () => {
                   >
                     <div className="d-flex align-items-center gap-2">
                       <i className="ri-shopping-bag-line"></i>
-                      <span>Shopping Bag</span>
+                      <span>{t('hdr_shopping_bag')}</span>
                     </div>
                     {totalQuantity > 0 && (
                       <span className="badge bg-primary rounded-pill">{totalQuantity}</span>
@@ -536,7 +573,7 @@ const Header = () => {
                   >
                     <div className="d-flex align-items-center gap-2">
                       <i className="ri-user-settings-line"></i>
-                      <span>My Profile</span>
+                      <span>{t('nav_profile')}</span>
                     </div>
                   </Link>
 
@@ -547,7 +584,7 @@ const Header = () => {
                   >
                     <div className="d-flex align-items-center gap-2">
                       <i className="ri-file-list-3-line"></i>
-                      <span>My Orders</span>
+                      <span>{t('nav_orders')}</span>
                     </div>
                   </Link>
 
@@ -565,7 +602,7 @@ const Header = () => {
                     >
                       <div className="d-flex align-items-center gap-2">
                         <i className="ri-shield-flash-line"></i>
-                        <span>Atelier Command Center</span>
+                        <span>{tr("Atelier Command Center", "مركز تحكم الأتيليه")}</span>
                       </div>
                     </Link>
                   )}
@@ -604,7 +641,7 @@ const Header = () => {
                         setIsLogoutModalOpen(true);
                       }}
                     >
-                      <i className="ri-logout-box-r-line me-1"></i> Sign Out
+                      <i className="ri-logout-box-r-line me-1"></i> {t('nav_logout')}
                     </button>
                   </div>
                 ) : (
@@ -614,24 +651,25 @@ const Header = () => {
                       className="btn btn-outline-dark btn-sm flex-fill"
                       onClick={() => setIsMobileDrawerOpen(false)}
                     >
-                      Sign In
+                      {t('nav_login')}
                     </Link>
                     <Link
                       to="/signup"
                       className="btn btn-primary btn-sm flex-fill"
                       onClick={() => setIsMobileDrawerOpen(false)}
                     >
-                      Register
+                      {tr('Register', 'إنشاء حساب')}
                     </Link>
                   </div>
                 )}
 
                 <div className="mobile-drawer__concierge mt-3 text-center">
                   <small className="text-muted d-block" style={{ fontSize: '0.75rem' }}>
-                    Concierge & WhatsApp VIP Desk
+                    {tr("Concierge & WhatsApp VIP Desk", "الكونسيرج ومكتب واتساب لكبار العملاء")}
                   </small>
                   <a
                     href="tel:+20221234567"
+                    dir="ltr"
                     className="fw-bold text-dark text-decoration-none"
                     style={{ fontSize: '0.85rem' }}
                   >
@@ -655,11 +693,14 @@ const Header = () => {
         isOpen={isLogoutModalOpen}
         onClose={() => setIsLogoutModalOpen(false)}
         onConfirm={handleConfirmLogout}
-        title="Sign Out Confirmation"
-        badge="Atelier Security"
-        message="Are you sure you want to sign out of your account? Your shopping bag and saved pieces will remain securely preserved in your cloud profile for your next visit."
-        confirmText="Yes, Sign Out"
-        cancelText="Stay Signed In"
+        title={tr("Sign Out Confirmation", "تأكيد تسجيل الخروج")}
+        badge={tr("Atelier Security", "أمان الأتيليه")}
+        message={tr(
+          "Are you sure you want to sign out of your account? Your shopping bag and saved pieces will remain securely preserved in your cloud profile for your next visit.",
+          "هل أنت متأكد من تسجيل الخروج من حسابك؟ ستبقى حقيبة التسوق والقطع المحفوظة محفوظة بأمان في حسابك السحابي لزيارتك القادمة."
+        )}
+        confirmText={tr("Yes, Sign Out", "نعم، تسجيل الخروج")}
+        cancelText={tr("Stay Signed In", "البقاء متصلاً")}
         confirmVariant="danger"
         icon="ri-logout-box-r-line"
       />

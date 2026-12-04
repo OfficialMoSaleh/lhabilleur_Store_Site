@@ -12,8 +12,11 @@ import RecentlyViewed from "../components/Ui/RecentlyViewed";
 import { getProductImg, handleImgError } from "../utils/imageHelper";
 import useStoreSettings from "../custom-hooks/useStoreSettings";
 import { computeShippingFee } from "../utils/shipping";
+import useLanguage from "../custom-hooks/useLanguage";
 
 function Cart() {
+  const { t, tr, lang, localize } = useLanguage();
+  const isAr = lang === "ar";
   const cartItems = useSelector((state) => state.cart.cartItems);
   const totalAmount = useSelector((state) => state.cart.totalAmount);
   const totalQuantity = useSelector((state) => state.cart.totalQuantity);
@@ -27,7 +30,7 @@ function Cart() {
   const handleConfirmDelete = () => {
     if (itemToDelete) {
       dispatch(cartActions.removeItem(itemToDelete.id));
-      toast.info(`Removed ${itemToDelete.productName} from your bag`);
+      toast.info(tr(`Removed ${itemToDelete.productName} from your bag`, `تمت إزالة ${localize(itemToDelete, "productName")} من حقيبة التسوق`));
       setItemToDelete(null);
     }
   };
@@ -37,6 +40,7 @@ function Cart() {
       cartActions.addItem({
         id: item.id,
         productName: item.productName,
+        productNameAr: item.productNameAr,
         price: item.price,
         imgUrl: item.imgUrl,
       })
@@ -52,8 +56,8 @@ function Cart() {
   };
 
   return (
-    <Helmet title="Cart | L'HABILLEUR">
-      <CommonSection title="Shopping Bag" />
+    <Helmet title={tr("Cart", "السلة")}>
+      <CommonSection title={t("cart_title")} />
 
       <section className="py-5">
         <Container>
@@ -64,10 +68,10 @@ function Cart() {
                   <div className="cart__empty-icon">
                     <i className="ri-shopping-cart-line"></i>
                   </div>
-                  <h3>Your shopping bag is empty</h3>
-                  <p>Explore our curated collections of luxury home furnishings and accessories.</p>
+                  <h3>{t("cart_empty")}</h3>
+                  <p>{isAr ? "استكشف مجموعتنا المنتقاة من الأثاث الفاخر والديكورات المنزلية." : "Explore our curated collections of luxury home furnishings and accessories."}</p>
                   <Link to="/shop" className="buy__btn">
-                    <i className="ri-store-2-line"></i> Explore Atelier Collection
+                    <i className="ri-store-2-line"></i> {t("home_hero_btn")}
                   </Link>
                 </div>
               ) : (
@@ -75,10 +79,10 @@ function Cart() {
                   <table className="cart__table">
                     <thead>
                       <tr>
-                        <th>Product</th>
-                        <th>Price</th>
-                        <th className="text-center">Qty</th>
-                        <th className="text-end">Action</th>
+                        <th>{isAr ? "المنتج" : "Product"}</th>
+                        <th>{isAr ? "السعر" : "Price"}</th>
+                        <th className="text-center">{isAr ? "الكمية" : "Qty"}</th>
+                        <th className="text-end">{isAr ? "إجراء" : "Action"}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -99,34 +103,37 @@ function Cart() {
 
             <Col lg="4" md="12">
               <div className="cart__summary-card">
-                <h5>Bag Summary</h5>
+                <h5>{isAr ? "ملخص السلة" : "Bag Summary"}</h5>
 
                 <div className="cart__summary-row">
-                  <span>Total Items</span>
-                  <span className="fw-semibold text-dark">{totalQuantity} pcs</span>
+                  <span>{isAr ? "إجمالي القطع" : "Total Items"}</span>
+                  <span className="fw-semibold text-dark">{totalQuantity} {t("ov_pcs")}</span>
                 </div>
 
                 <div className="cart__summary-row">
-                  <span>Subtotal</span>
+                  <span>{t("cart_subtotal")}</span>
                   <span className="fw-semibold text-dark">${totalAmount}</span>
                 </div>
 
                 <div className="cart__summary-row">
-                  <span>Estimated Delivery</span>
+                  <span>{isAr ? "الشحن المتوقع" : "Estimated Delivery"}</span>
                   {shippingFee > 0 ? (
                     <span className="fw-semibold text-dark">${shippingFee}</span>
                   ) : (
-                    <span className="text-success fw-semibold">FREE</span>
+                    <span className="text-success fw-semibold">{isAr ? "مجاني" : "FREE"}</span>
                   )}
                 </div>
                 {shippingFee > 0 && freeShipThreshold > totalAmount && (
                   <div className="text-muted small mb-2">
-                    Add ${freeShipThreshold - totalAmount} more for free delivery.
+                    {tr(
+                      `Add $${freeShipThreshold - totalAmount} more for free delivery.`,
+                      `أضف ${freeShipThreshold - totalAmount}$ أخرى للحصول على توصيل مجاني.`
+                    )}
                   </div>
                 )}
 
                 <div className="cart__summary-row total">
-                  <span>Estimated Total</span>
+                  <span>{tr("Estimated Total", "الإجمالي المتوقع")}</span>
                   <span>${totalAmount + shippingFee}</span>
                 </div>
 
@@ -135,33 +142,40 @@ function Cart() {
                   <div className="d-flex align-items-center gap-2">
                     <i className="ri-coupon-3-line text-warning fs-5"></i>
                     <div>
-                      <div className="small fw-bold text-dark">VIP Privilege Codes Available</div>
+                      <div className="small fw-bold text-dark">{tr("VIP Privilege Codes Available", "أكواد خصم حصرية متاحة")}</div>
                       <div className="text-muted" style={{ fontSize: '0.74rem' }}>
-                        Apply <strong>ATELIER10</strong> or <strong>LUXURY50</strong> at checkout for bespoke savings.
+                        {isAr ? (
+                          <>استخدم <strong>ATELIER10</strong> أو <strong>LUXURY50</strong> عند إتمام الشراء للحصول على خصم خاص.</>
+                        ) : (
+                          <>Apply <strong>ATELIER10</strong> or <strong>LUXURY50</strong> at checkout for bespoke savings.</>
+                        )}
                       </div>
                     </div>
                   </div>
                 </div>
 
                 <p className="text-muted small mt-2 mb-0">
-                  Taxes, shipping addresses and payment confirmation are finalized securely at checkout.
+                  {tr(
+                    "Taxes, shipping addresses and payment confirmation are finalized securely at checkout.",
+                    "يتم تأكيد الضرائب وعنوان الشحن والدفع بأمان عند إتمام الشراء."
+                  )}
                 </p>
 
                 {cartItems.length > 0 && (
                   <Link to="/checkout" className="cart__checkout-btn">
-                    Proceed to Checkout <i className="ri-arrow-right-line ms-1"></i>
+                    {t("cart_checkout")} <i className={`${isAr ? "ri-arrow-left-line" : "ri-arrow-right-line"} ms-1`}></i>
                   </Link>
                 )}
 
                 <Link to="/shop" className="cart__continue-btn">
-                  Continue Shopping
+                  {t("cart_continue")}
                 </Link>
               </div>
             </Col>
           </Row>
 
           {/* Recently Viewed Pieces to complement shopping bag */}
-          <RecentlyViewed title="You Might Also Love (Recently Viewed)" />
+          <RecentlyViewed title={tr("You Might Also Love (Recently Viewed)", "قد يعجبك أيضاً (شوهدت مؤخراً)")} />
         </Container>
       </section>
 
@@ -170,11 +184,14 @@ function Cart() {
         isOpen={Boolean(itemToDelete)}
         onClose={() => setItemToDelete(null)}
         onConfirm={handleConfirmDelete}
-        title="Remove Piece from Bag?"
-        badge="Bag Action"
-        message={`Are you sure you want to remove "${itemToDelete?.productName}" from your shopping bag?`}
-        confirmText="Remove Piece"
-        cancelText="Keep in Bag"
+        title={tr("Remove Piece from Bag?", "إزالة القطعة من الحقيبة؟")}
+        badge={tr("Bag Action", "إجراء على الحقيبة")}
+        message={tr(
+          `Are you sure you want to remove "${itemToDelete?.productName}" from your shopping bag?`,
+          `هل أنت متأكد من إزالة "${localize(itemToDelete, "productName")}" من حقيبة التسوق؟`
+        )}
+        confirmText={tr("Remove Piece", "إزالة القطعة")}
+        cancelText={tr("Keep in Bag", "إبقاؤها في الحقيبة")}
         confirmVariant="danger"
         icon="ri-delete-bin-line"
       />
@@ -183,6 +200,8 @@ function Cart() {
 }
 
 const Tr = ({ item, onIncrease, onDecrease, onDeleteClick }) => {
+  const { tr, localize } = useLanguage();
+  const name = localize(item, "productName");
   return (
     <tr>
       <td>
@@ -190,7 +209,7 @@ const Tr = ({ item, onIncrease, onDecrease, onDeleteClick }) => {
           <img
             src={getProductImg(item)}
             onError={(e) => handleImgError(e, item)}
-            alt={item.productName}
+            alt={name}
             className="cart__item-img"
             width="65"
             height="65"
@@ -198,8 +217,8 @@ const Tr = ({ item, onIncrease, onDecrease, onDeleteClick }) => {
             decoding="async"
           />
           <div>
-            <div className="cart__item-title">{item.productName}</div>
-            <span className="text-muted small">ID: #{item.id}</span>
+            <div className="cart__item-title">{name}</div>
+            <span className="text-muted small">{tr("ID", "الرقم")}: <span dir="ltr">#{item.id}</span></span>
           </div>
         </div>
       </td>
@@ -212,8 +231,8 @@ const Tr = ({ item, onIncrease, onDecrease, onDeleteClick }) => {
             type="button"
             className="cart__qty-btn"
             onClick={onDecrease}
-            title="Decrease quantity"
-            aria-label="Decrease quantity"
+            title={tr("Decrease quantity", "تقليل الكمية")}
+            aria-label={tr("Decrease quantity", "تقليل الكمية")}
           >
             <i className="ri-subtract-line"></i>
           </button>
@@ -222,8 +241,8 @@ const Tr = ({ item, onIncrease, onDecrease, onDeleteClick }) => {
             type="button"
             className="cart__qty-btn"
             onClick={onIncrease}
-            title="Increase quantity"
-            aria-label="Increase quantity"
+            title={tr("Increase quantity", "زيادة الكمية")}
+            aria-label={tr("Increase quantity", "زيادة الكمية")}
           >
             <i className="ri-add-line"></i>
           </button>
@@ -234,8 +253,8 @@ const Tr = ({ item, onIncrease, onDecrease, onDeleteClick }) => {
           type="button"
           onClick={onDeleteClick}
           className="cart__delete-btn"
-          title="Remove piece from bag"
-          aria-label="Remove item"
+          title={tr("Remove piece from bag", "إزالة القطعة من الحقيبة")}
+          aria-label={tr("Remove item", "إزالة القطعة")}
         >
           <i className="ri-delete-bin-line" />
         </button>

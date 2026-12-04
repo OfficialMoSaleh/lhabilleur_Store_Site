@@ -1,8 +1,19 @@
-import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
-import { storage } from '../firebase.config';
+// Product photos and profile pictures are hosted on Cloudinary (free tier), not
+// Firebase Storage (which needs the paid Blaze plan). Uploads go straight from the
+// browser using an UNSIGNED upload preset, so no secret lives in the site's code.
+//
+// Setup (see README / .env.example):
+//   REACT_APP_CLOUDINARY_CLOUD_NAME     your Cloudinary cloud name
+//   REACT_APP_CLOUDINARY_UPLOAD_PRESET  an unsigned upload preset name
+// If these are missing, the admin falls back to a compressed image stored inline.
+
+const CLOUD_NAME = process.env.REACT_APP_CLOUDINARY_CLOUD_NAME;
+const UPLOAD_PRESET = process.env.REACT_APP_CLOUDINARY_UPLOAD_PRESET;
+
+export const isImageHostConfigured = () => Boolean(CLOUD_NAME && UPLOAD_PRESET);
 
 const MAX_DIM = 1400;
-const MAX_BYTES = 1.8 * 1024 * 1024; // storage.rules cap is 2 MB
+const MAX_BYTES = 1.8 * 1024 * 1024;
 
 const loadImage = (src) =>
   new Promise((resolve, reject) => {
@@ -31,14 +42,32 @@ export const compressImage = async (src) => {
   throw new Error('Image is too large even after compression');
 };
 
-const uploadBlob = async (blob) => {
-  const name = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}.jpg`;
-  const fileRef = ref(storage, `product_images/${name}`);
-  await uploadBytes(fileRef, blob, { contentType: 'image/jpeg', cacheControl: 'public,max-age=31536000' });
-  return getDownloadURL(fileRef);
+const uploadBlob = async (blob, folder = 'product_images') => {
+  if (!isImageHostConfigured()) {
+    const err = new Error('Image host is not configured');
+    err.code = 'cloudinary/not-configured';
+    throw err;
+  }
+  const form = new FormData();
+  form.append('file', blob, `${Date.now()}.jpg`);
+  form.append('upload_preset', UPLOAD_PRESET);
+  form.append('folder', `lhabilleur/${folder}`);
+
+  const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, {
+    method: 'POST',
+    body: form,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.secure_url) {
+    const err = new Error(data?.error?.message || `Upload failed (${res.status})`);
+    err.code = `cloudinary/${res.status}`;
+    throw err;
+  }
+  // f_auto,q_auto: Cloudinary serves WebP/AVIF at an optimised quality automatically.
+  return data.secure_url.replace('/image/upload/', '/image/upload/f_auto,q_auto/');
 };
 
-/** Admin upload of a File chosen in the product form. Returns the public download URL. */
+/** Admin upload of a File chosen in the product form. Returns the public image URL. */
 export const uploadProductImage = async (file) => {
   const objectUrl = URL.createObjectURL(file);
   try {
@@ -48,18 +77,45 @@ export const uploadProductImage = async (file) => {
   }
 };
 
-/** Re-uploads an old Base64 data URL to Storage (used by the one-click migration). */
+/** Re-uploads an old Base64 data URL to the image host (used by the one-click migration). */
 export const uploadDataUrl = async (dataUrl) => uploadBlob(await compressImage(dataUrl));
 
-export const isStorageUrl = (url) =>
-  typeof url === 'string' && url.includes('firebasestorage.googleapis.com') && url.includes('/product_images%2F');
-
-/** Best-effort cleanup when a product is deleted or its image replaced. Never throws. */
-export const deleteStorageImage = async (url) => {
-  if (!isStorageUrl(url)) return;
+/** Fallback when the image host is unavailable: compresses to a small JPEG data URL (< 250 KB). */
+export const compressImageToDataUrl = async (file) => {
+  const objectUrl = URL.createObjectURL(file);
   try {
-    await deleteObject(ref(storage, url));
-  } catch (err) {
-    console.warn('Could not delete old image from Storage:', err?.code || err);
+    const img = await loadImage(objectUrl);
+    const maxDim = 900;
+    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.72);
+  } finally {
+    URL.revokeObjectURL(objectUrl);
   }
 };
+
+/** Profile picture chosen on sign-up. Returns the public image URL. */
+export const uploadAvatarImage = async (file) => {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    return await uploadBlob(await compressImage(objectUrl), 'user_avatars');
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+};
+
+export const isStorageUrl = (url) =>
+  typeof url === 'string' && url.includes('res.cloudinary.com');
+
+/**
+ * Called when a product is deleted or its photo replaced. Deleting from Cloudinary
+ * needs the account's API secret, which must never ship in the browser, so old
+ * photos are left in place (the free tier has plenty of room). Never throws.
+ */
+export const deleteStorageImage = async () => {};
