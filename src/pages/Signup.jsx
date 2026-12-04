@@ -3,14 +3,15 @@ import Helmet from '../components/Helmet/Helmet';
 import { Link, useNavigate } from 'react-router-dom';
 import '../styles/login.css';
 import { createUserWithEmailAndPassword, updateProfile, signInWithPopup } from 'firebase/auth';
-import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
+import { uploadAvatarImage } from '../services/imageService';
 import { setDoc, doc, getDoc } from 'firebase/firestore';
-import { storage, db, auth, googleProvider } from '../firebase.config';
+import { db, auth, googleProvider } from '../firebase.config';
 import { toast } from 'react-toastify';
 import { motion } from 'framer-motion';
-import { getAuthErrorMessage } from '../services/authErrors';
+import useAuthErrorMessage from '../custom-hooks/useAuthErrorMessage';
 import useAuth from '../custom-hooks/useAuth';
 import bannerImg from '../assets/images/bedroom.jpg';
+import useLanguage from '../custom-hooks/useLanguage';
 import { useDispatch } from 'react-redux';
 import { cartActions } from '../redux/slices/cartSlice';
 import { wishlistActions } from '../redux/slices/wishlistSlice';
@@ -38,6 +39,9 @@ const GoogleIcon = () => (
 );
 
 const Signup = () => {
+  const { lang, tr } = useLanguage();
+  const isAr = lang === 'ar';
+  const getAuthErrorMessage = useAuthErrorMessage();
   const { currentUser, loading: authLoading } = useAuth();
   const dispatch = useDispatch();
   const [username, setUsername] = useState('');
@@ -56,9 +60,10 @@ const Signup = () => {
   // If user is already logged in, redirect to home (only when not actively registering)
   useEffect(() => {
     if (!authLoading && currentUser && !loading && !googleLoading) {
-      toast.info('You are already logged in! Redirecting...');
+      toast.info(tr('You are already logged in! Redirecting...', 'أنت مسجّل الدخول بالفعل! جارٍ تحويلك...'));
       navigate('/');
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser, authLoading, loading, googleLoading, navigate]);
 
   // Real-time validations
@@ -76,7 +81,7 @@ const Signup = () => {
     const selectedFile = e.target.files[0];
     if (selectedFile) {
       if (!selectedFile.type.startsWith('image/')) {
-        toast.error('Please select a valid image file (PNG, JPG, JPEG)');
+        toast.error(tr('Please select a valid image file (PNG, JPG, JPEG)', 'يرجى اختيار ملف صورة صالح (PNG أو JPG أو JPEG)'));
         return;
       }
       setFile(selectedFile);
@@ -114,12 +119,12 @@ const Signup = () => {
           createdAt: new Date().toISOString(),
           role: 'customer',
         });
-        toast.success(`Account created successfully! Welcome ${user.displayName || ''}!`);
+        toast.success(tr(`Account created successfully! Welcome ${user.displayName || ''}!`, `تم إنشاء حسابك بنجاح! أهلاً بك ${user.displayName || ''}!`));
       } else {
         if (user.photoURL && (!userSnap.data()?.photoURL || userSnap.data()?.photoURL !== user.photoURL)) {
           await setDoc(userDocRef, { photoURL: user.photoURL }, { merge: true });
         }
-        toast.info(`You already have an account! Welcome back, ${user.displayName || ''}!`);
+        toast.info(tr(`You already have an account! Welcome back, ${user.displayName || ''}!`, `لديك حساب بالفعل! مرحباً بعودتك ${user.displayName || ''}!`));
       }
 
       // Cache profile locally and hydrate remote store
@@ -156,26 +161,30 @@ const Signup = () => {
 
     // Pre-flight Validations
     if (username.trim().length < 3) {
-      setErrorMessage('Username must be at least 3 characters long.');
-      toast.error('Username must be at least 3 characters long.');
+      const msg = tr('Username must be at least 3 characters long.', 'يجب ألا يقل الاسم عن 3 أحرف.');
+      setErrorMessage(msg);
+      toast.error(msg);
       return;
     }
 
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setErrorMessage('Please enter a valid email address.');
-      toast.error('Please enter a valid email address.');
+      const msg = tr('Please enter a valid email address.', 'يرجى إدخال بريد إلكتروني صحيح.');
+      setErrorMessage(msg);
+      toast.error(msg);
       return;
     }
 
     if (!passwordCriteria.length) {
-      setErrorMessage('Password must be at least 6 characters long.');
-      toast.error('Password must be at least 6 characters long.');
+      const msg = tr('Password must be at least 6 characters long.', 'يجب ألا تقل كلمة المرور عن 6 أحرف.');
+      setErrorMessage(msg);
+      toast.error(msg);
       return;
     }
 
     if (password !== confirmPassword) {
-      setErrorMessage('Passwords do not match.');
-      toast.error('Passwords do not match.');
+      const msg = tr('Passwords do not match.', 'كلمتا المرور غير متطابقتين.');
+      setErrorMessage(msg);
+      toast.error(msg);
       return;
     }
 
@@ -191,10 +200,7 @@ const Signup = () => {
       // 2. Upload Profile Image IF provided (Optional)
       if (file) {
         try {
-          const storageRef = ref(storage, `user_avatars/${user.uid}_${Date.now()}`);
-          const uploadTask = uploadBytesResumable(storageRef, file);
-          const snapshot = await uploadTask;
-          photoDownloadUrl = await getDownloadURL(snapshot.ref);
+          photoDownloadUrl = await uploadAvatarImage(file);
         } catch (storageErr) {
           console.warn('Avatar upload failed, continuing with default avatar:', storageErr);
         }
@@ -221,12 +227,12 @@ const Signup = () => {
       localStorage.setItem('cachedAuthProfile', JSON.stringify(profileData));
 
       setLoading(false);
-      toast.success('Account created successfully! Welcome to L\'HABILLEUR');
+      toast.success(tr('Account created successfully! Welcome to L\'HABILLEUR', 'تم إنشاء حسابك بنجاح! أهلاً بك في لابييه'));
       navigate('/');
     } catch (error) {
       setLoading(false);
       if (error.code === 'auth/email-already-in-use') {
-        const msg = 'This email is already registered! Redirecting you to login...';
+        const msg = tr('This email is already registered! Redirecting you to login...', 'هذا البريد الإلكتروني مسجّل بالفعل! جارٍ تحويلك إلى تسجيل الدخول...');
         setErrorMessage(msg);
         toast.info(msg);
         setTimeout(() => {
@@ -241,7 +247,7 @@ const Signup = () => {
   };
 
   return (
-    <Helmet title="Sign Up | L'HABILLEUR">
+    <Helmet title={tr('Sign Up', 'إنشاء حساب')}>
       <section className="auth__section">
         <div className="auth__container-wide">
           <motion.div 
@@ -259,27 +265,27 @@ const Signup = () => {
               <div className="auth__banner-content">
                 <div className="auth__banner-brand">
                   <h2>L'HABILLEUR</h2>
-                  <p>Shop the finest curated furniture, modern tech, and designer timepieces in Egypt.</p>
+                  <p>{isAr ? 'تسوّق أرقى قطع الأثاث المنتقاة والتصاميم العصرية في مصر.' : 'Shop the finest curated furniture, modern tech, and designer timepieces in Egypt.'}</p>
                 </div>
 
                 <div className="auth__banner-features">
                   <div className="auth__feature-item">
                     <i className="ri-truck-line"></i>
-                    <span>Free & Fast Shipping across Egypt</span>
+                    <span>{isAr ? 'شحن مجاني وسريع لجميع المحافظات' : 'Free & Fast Shipping across Egypt'}</span>
                   </div>
                   <div className="auth__feature-item">
                     <i className="ri-shield-check-line"></i>
-                    <span>100% Genuine Certified Brands</span>
+                    <span>{isAr ? 'قطع أصلية معتمدة 100%' : '100% Genuine Certified Brands'}</span>
                   </div>
                   <div className="auth__feature-item">
                     <i className="ri-arrow-go-back-line"></i>
-                    <span>14-Day Easy Return Guarantee</span>
+                    <span>{isAr ? 'ضمان استرجاع سهل خلال 14 يوماً' : '14-Day Easy Return Guarantee'}</span>
                   </div>
                 </div>
 
                 <div className="auth__banner-footer">
                   <i className="ri-checkbox-circle-fill"></i>
-                  <span>Trusted by over 10,000+ satisfied shoppers</span>
+                  <span>{isAr ? 'موثوق من أكثر من 10,000+ عميل' : 'Trusted by over 10,000+ satisfied shoppers'}</span>
                 </div>
               </div>
             </div>
@@ -287,8 +293,8 @@ const Signup = () => {
             {/* Form Side */}
             <div className="auth__form-side">
               <div className="auth__header-compact">
-                <h2>Create an Account</h2>
-                <p>Sign up in seconds to start shopping</p>
+                <h2>{isAr ? 'إنشاء حساب جديد' : 'Create an Account'}</h2>
+                <p>{isAr ? 'سجّل خلال ثوانٍ لبدء التسوق' : 'Sign up in seconds to start shopping'}</p>
               </div>
 
               {errorMessage && (
@@ -307,31 +313,31 @@ const Signup = () => {
               >
                 {googleLoading ? (
                   <>
-                    <i className="ri-loader-4-line ri-spin"></i> Connecting to Google...
+                    <i className="ri-loader-4-line ri-spin"></i> {isAr ? 'جاري الاتصال بجوجل...' : 'Connecting to Google...'}
                   </>
                 ) : (
                   <>
-                    <GoogleIcon /> Sign up with Google
+                    <GoogleIcon /> {isAr ? 'التسجيل عبر جوجل' : 'Sign up with Google'}
                   </>
                 )}
               </button>
 
               <div className="auth__divider">
-                <span>or register with email</span>
+                <span>{isAr ? 'أو سجّل بالبريد الإلكتروني' : 'or register with email'}</span>
               </div>
 
               <form onSubmit={signup} noValidate>
                 {/* Row 1: Username & Email side-by-side */}
                 <div className="auth__form-grid-2">
                   <div className="auth__form-group">
-                    <label htmlFor="username">Full Name</label>
+                    <label htmlFor="username">{isAr ? 'الاسم الكامل' : 'Full Name'}</label>
                     <div className="auth__input-wrapper">
                       <i className="ri-user-line auth__input-icon"></i>
                       <input
                         id="username"
                         type="text"
                         className="auth__input"
-                        placeholder="e.g. Mohamed Saleh"
+                        placeholder={tr('e.g. Mohamed Saleh', 'مثال: محمد صالح')}
                         value={username}
                         onChange={(e) => setUsername(e.target.value)}
                         required
@@ -340,7 +346,7 @@ const Signup = () => {
                   </div>
 
                   <div className="auth__form-group">
-                    <label htmlFor="email">Email Address</label>
+                    <label htmlFor="email">{isAr ? 'البريد الإلكتروني' : 'Email Address'}</label>
                     <div className="auth__input-wrapper">
                       <i className="ri-mail-line auth__input-icon"></i>
                       <input
@@ -359,14 +365,14 @@ const Signup = () => {
                 {/* Row 2: Password & Confirm Password side-by-side */}
                 <div className="auth__form-grid-2">
                   <div className="auth__form-group">
-                    <label htmlFor="password">Password</label>
+                    <label htmlFor="password">{isAr ? 'كلمة المرور' : 'Password'}</label>
                     <div className="auth__input-wrapper">
                       <i className="ri-lock-line auth__input-icon"></i>
                       <input
                         id="password"
                         type={showPassword ? 'text' : 'password'}
                         className="auth__input"
-                        placeholder="At least 6 characters"
+                        placeholder={isAr ? '6 أحرف على الأقل' : 'At least 6 characters'}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         required
@@ -375,7 +381,7 @@ const Signup = () => {
                         type="button"
                         className="auth__toggle-password"
                         onClick={() => setShowPassword(!showPassword)}
-                        aria-label="Toggle password visibility"
+                        aria-label={showPassword ? tr('Hide password', 'إخفاء كلمة المرور') : tr('Show password', 'إظهار كلمة المرور')}
                       >
                         <i className={showPassword ? 'ri-eye-off-line' : 'ri-eye-line'}></i>
                       </button>
@@ -383,14 +389,14 @@ const Signup = () => {
                   </div>
 
                   <div className="auth__form-group">
-                    <label htmlFor="confirmPassword">Confirm Password</label>
+                    <label htmlFor="confirmPassword">{isAr ? 'تأكيد كلمة المرور' : 'Confirm Password'}</label>
                     <div className="auth__input-wrapper">
                       <i className="ri-shield-keyhole-line auth__input-icon"></i>
                       <input
                         id="confirmPassword"
                         type={showConfirmPassword ? 'text' : 'password'}
                         className="auth__input"
-                        placeholder="Re-enter password"
+                        placeholder={isAr ? 'أعد إدخال كلمة المرور' : 'Re-enter password'}
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         required
@@ -399,14 +405,14 @@ const Signup = () => {
                         type="button"
                         className="auth__toggle-password"
                         onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                        aria-label="Toggle confirm password visibility"
+                        aria-label={showConfirmPassword ? tr('Hide confirm password', 'إخفاء تأكيد كلمة المرور') : tr('Show confirm password', 'إظهار تأكيد كلمة المرور')}
                       >
                         <i className={showConfirmPassword ? 'ri-eye-off-line' : 'ri-eye-line'}></i>
                       </button>
                     </div>
                     {confirmPassword && (
                       <small style={{ color: passwordsMatch ? '#16a34a' : '#dc2626', fontSize: '0.74rem', marginTop: '2px', display: 'block' }}>
-                        {passwordsMatch ? '✓ Passwords match' : '✗ Passwords do not match'}
+                        {passwordsMatch ? tr('✓ Passwords match', '✓ كلمتا المرور متطابقتان') : tr('✗ Passwords do not match', '✗ كلمتا المرور غير متطابقتين')}
                       </small>
                     )}
                   </div>
@@ -415,14 +421,14 @@ const Signup = () => {
                 {/* Row 3: Password Guide & Optional Avatar side-by-side */}
                 <div className="auth__form-grid-2">
                   <div className="password__rules-compact">
-                    <span className="password__rules-title">Requirements:</span>
+                    <span className="password__rules-title">{isAr ? 'المتطلبات:' : 'Requirements:'}</span>
                     <div className={`password__rule-item ${passwordCriteria.length ? 'valid' : ''}`}>
                       <i className={passwordCriteria.length ? 'ri-checkbox-circle-fill' : 'ri-circle-line'}></i>
-                      6+ characters
+                      {isAr ? '6 أحرف فأكثر' : '6+ characters'}
                     </div>
                     <div className={`password__rule-item ${passwordCriteria.hasLetter ? 'valid' : ''}`}>
                       <i className={passwordCriteria.hasLetter ? 'ri-checkbox-circle-fill' : 'ri-circle-line'}></i>
-                      Contains letters & numbers
+                      {isAr ? 'يحتوي على حروف وأرقام' : 'Contains letters & numbers'}
                     </div>
                   </div>
 
@@ -430,18 +436,18 @@ const Signup = () => {
                   <div className="avatar__upload-compact">
                     <div className="avatar__preview-container">
                       {previewUrl ? (
-                        <img src={previewUrl} alt="Preview" className="avatar__preview-img" />
+                        <img src={previewUrl} alt={tr('Preview', 'معاينة الصورة')} className="avatar__preview-img" />
                       ) : (
                         <i className="ri-user-smile-line avatar__preview-placeholder"></i>
                       )}
                     </div>
                     <div className="avatar__upload-info">
                       <div className="avatar__upload-title">
-                        Photo <span className="avatar__upload-badge">Optional</span>
+                        {isAr ? 'الصورة الشخصية' : 'Photo'} <span className="avatar__upload-badge">{isAr ? 'اختياري' : 'Optional'}</span>
                       </div>
                       <div className="avatar__actions">
                         <label htmlFor="avatar-file" className="avatar__choose-btn">
-                          <i className="ri-upload-2-line"></i> {file ? 'Change' : 'Upload'}
+                          <i className="ri-upload-2-line"></i> {file ? (isAr ? 'تغيير' : 'Change') : (isAr ? 'رفع صورة' : 'Upload')}
                         </label>
                         <input
                           id="avatar-file"
@@ -452,7 +458,7 @@ const Signup = () => {
                         />
                         {file && (
                           <button type="button" onClick={removeSelectedFile} className="avatar__remove-btn">
-                            Remove
+                            {tr('Remove', 'إزالة')}
                           </button>
                         )}
                       </div>
@@ -464,17 +470,17 @@ const Signup = () => {
                 <button type="submit" className="auth__submit-btn" disabled={loading || googleLoading}>
                   {loading ? (
                     <>
-                      <i className="ri-loader-4-line ri-spin"></i> Creating Account...
+                      <i className="ri-loader-4-line ri-spin"></i> {isAr ? 'جاري إنشاء الحساب...' : 'Creating Account...'}
                     </>
                   ) : (
                     <>
-                      Create Account <i className="ri-arrow-right-line"></i>
+                      {isAr ? 'إنشاء الحساب' : 'Create Account'} <i className={`ri-arrow-${isAr ? 'left' : 'right'}-line`}></i>
                     </>
                   )}
                 </button>
 
                 <div className="auth__footer-text">
-                  Already have an account? <Link to="/login">Sign In</Link>
+                  {isAr ? 'لديك حساب بالفعل؟' : 'Already have an account?'} <Link to="/login">{isAr ? 'تسجيل الدخول' : 'Sign In'}</Link>
                 </div>
               </form>
             </div>

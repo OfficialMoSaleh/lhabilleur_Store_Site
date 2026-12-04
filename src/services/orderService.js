@@ -63,6 +63,7 @@ export const createOrder = async ({
     items: cartItems.map((item) => ({
       id: item.id,
       productName: item.productName,
+      ...(item.productNameAr ? { productNameAr: item.productNameAr } : {}),
       price: item.price,
       quantity: item.quantity,
       totalPrice: item.totalPrice,

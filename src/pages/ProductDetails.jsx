@@ -16,41 +16,64 @@ import RecentlyViewed from "../components/Ui/RecentlyViewed";
 import { addToRecentlyViewed } from "../services/recentlyViewedService";
 import { getProductImg, handleImgError } from "../utils/imageHelper";
 import SizeGuideModal from "../components/Ui/SizeGuideModal";
+import useLanguage from "../custom-hooks/useLanguage";
 
 const specDetails = {
   sofa: {
     dimensions: '88"W × 38"D × 34"H',
+    dimensionsAr: 'عرض 88" × عمق 38" × ارتفاع 34"',
     materials: "Kiln-Dried FSC® Hardwood & Velvet",
+    materialsAr: "خشب صلب معتمد من FSC® مجفف بالأفران ومخمل",
     warranty: "10-Year Structural Frame Guarantee",
+    warrantyAr: "ضمان الهيكل الإنشائي لمدة 10 سنوات",
     delivery: "White-Glove In-Home Assembly",
+    deliveryAr: "توصيل مؤمّن مع التركيب داخل المنزل",
   },
   chair: {
     dimensions: '32"W × 34"D × 36"H',
+    dimensionsAr: 'عرض 32" × عمق 34" × ارتفاع 36"',
     materials: "Solid European Ash & Bouclé Fabric",
+    materialsAr: "خشب الدردار الأوروبي الصلب وقماش البوكليه",
     warranty: "5-Year Craftsmanship Guarantee",
+    warrantyAr: "ضمان الصناعة الحرفية لمدة 5 سنوات",
     delivery: "Express Courier (3-5 Business Days)",
+    deliveryAr: "شحن سريع (3-5 أيام عمل)",
   },
   table: {
     dimensions: '78"W × 38"D × 30"H (Standard Proportion)',
+    dimensionsAr: 'عرض 78" × عمق 38" × ارتفاع 30" (المقاس القياسي)',
     materials: "Honed Natural Marble, Solid Ash & European Oak",
+    materialsAr: "رخام طبيعي مصقول وخشب الدردار الصلب والبلوط الأوروبي",
     warranty: "10-Year Structural Frame Guarantee",
+    warrantyAr: "ضمان الهيكل الإنشائي لمدة 10 سنوات",
     delivery: "White-Glove In-Home Assembly",
+    deliveryAr: "توصيل مؤمّن مع التركيب داخل المنزل",
   },
   lighting: {
     dimensions: 'Adjustable Drop / Cord (Up to 72"H)',
+    dimensionsAr: 'سلك تعليق قابل للضبط (حتى ارتفاع 72")',
     materials: "Solid Brushed Brass & Mouth-Blown Frosted Glass",
+    materialsAr: "نحاس مصقول صلب وزجاج مصنفر منفوخ يدويًا",
     warranty: "5-Year Fixture & Electrical Guarantee",
+    warrantyAr: "ضمان الوحدة والتوصيلات الكهربائية لمدة 5 سنوات",
     delivery: "Insured Fragile-Care Express Delivery",
+    deliveryAr: "توصيل سريع مؤمّن مع عناية خاصة بالقطع الهشة",
   },
   decor: {
     dimensions: 'Artisanal Dimensions (Handcrafted)',
+    dimensionsAr: 'أبعاد حرفية (مصنوعة يدويًا)',
     materials: "Stoneware Ceramic, Belgian Linen & Cast Brass",
+    materialsAr: "سيراميك حجري وكتان بلجيكي ونحاس مصبوب",
     warranty: "3-Year Artisan Authenticity Guarantee",
+    warrantyAr: "ضمان أصالة الحرفة لمدة 3 سنوات",
     delivery: "Secure Shock-Proof Packaging",
+    deliveryAr: "تغليف آمن مقاوم للصدمات",
   },
 };
 
 function ProductDetails() {
+  const { lang, tr, localize, categoryLabel } = useLanguage();
+  const isAr = lang === 'ar';
   const [tab, setTab] = useState("desc");
   const [quantity, setQuantity] = useState(1);
   const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
@@ -120,28 +143,29 @@ function ProductDetails() {
 
   if (!product) {
     return (
-      <Helmet title="Product Not Found | L'HABILLEUR">
-        <CommonSection title="Product Not Found" />
+      <Helmet title={tr('Product Not Found', 'القطعة غير موجودة')}>
+        <CommonSection title={tr('Product Not Found', 'القطعة غير موجودة')} />
         <Container className="py-5 text-center">
-          <h2 className="fw-bold mb-3">Piece not found!</h2>
+          <h2 className="fw-bold mb-3">{tr('Piece not found!', 'لم يتم العثور على القطعة!')}</h2>
           <p className="text-muted mb-4">
-            The piece you are looking for is no longer available in the current atelier catalog.
+            {tr(
+              'The piece you are looking for is no longer available in the current atelier catalog.',
+              'القطعة التي تبحث عنها لم تعد متوفرة في كتالوج الأتيليه الحالي.'
+            )}
           </p>
           <Link to="/shop" className="buy__btn">
-            Return to Collection
+            {tr('Return to Collection', 'العودة إلى المجموعة')}
           </Link>
         </Container>
       </Helmet>
     );
   }
 
-  const {
-    productName,
-    price,
-    description,
-    shortDesc,
-    category,
-  } = product;
+  const { price, category } = product;
+  const productName = localize(product, 'productName');
+  const description = localize(product, 'description');
+  const shortDesc = localize(product, 'shortDesc');
+  const categoryName = categoryLabel(category);
 
   // Live calculated average rating and review count
   const totalRatingsSum = reviewsList.reduce((acc, curr) => acc + Number(curr.rating || 5), 0);
@@ -150,11 +174,21 @@ function ProductDetails() {
     : Number(product.avgRating || 4.8).toFixed(1);
   const totalReviewsCount = reviewsList.length;
 
-  const specs = specDetails[category] || {
+  const rawSpecs = specDetails[category] || {
     dimensions: 'Standard Luxury Dimensions',
+    dimensionsAr: 'أبعاد فاخرة قياسية',
     materials: 'Artisanal Handcrafted Materials',
+    materialsAr: 'خامات حرفية مصنوعة يدويًا',
     warranty: '5-Year Atelier Warranty',
+    warrantyAr: 'ضمان الأتيليه لمدة 5 سنوات',
     delivery: 'Complimentary Express Courier',
+    deliveryAr: 'شحن سريع مجاني',
+  };
+  const specs = {
+    dimensions: localize(rawSpecs, 'dimensions'),
+    materials: localize(rawSpecs, 'materials'),
+    warranty: localize(rawSpecs, 'warranty'),
+    delivery: localize(rawSpecs, 'delivery'),
   };
 
   const relatedProducts = allProducts.filter(
@@ -169,12 +203,12 @@ function ProductDetails() {
 
   const handleAddToCart = () => {
     if (isOutOfStock) {
-      toast.warning('This piece is currently fully committed / out of stock.');
+      toast.warning(tr('This piece is currently fully committed / out of stock.', 'هذه القطعة محجوزة بالكامل / نفذت الكمية حاليًا.'));
       return;
     }
 
     if (!currentUser) {
-      toast.info('Please sign in to add items to your cart & sync your profile');
+      toast.info(tr('Please sign in to add items to your cart & sync your profile', 'يرجى تسجيل الدخول لإضافة القطع إلى السلة ومزامنة ملفك الشخصي'));
       navigate('/login', { state: { from: location.pathname } });
       return;
     }
@@ -185,16 +219,21 @@ function ProductDetails() {
           id: product.id,
           imgUrl: product.imgUrl,
           productName: product.productName,
+          productNameAr: product.productNameAr,
           price: product.price,
         })
       );
     }
-    toast.success(`Added ${quantity} piece${quantity > 1 ? 's' : ''} to shopping bag`);
+    toast.success(
+      isAr
+        ? `أُضيفت ${quantity} ${quantity > 1 ? 'قطع' : 'قطعة'} إلى حقيبة التسوق`
+        : `Added ${quantity} piece${quantity > 1 ? 's' : ''} to shopping bag`
+    );
   };
 
   const handleBuyNow = () => {
     if (!currentUser) {
-      toast.info('Please sign in to proceed with your order');
+      toast.info(tr('Please sign in to proceed with your order', 'يرجى تسجيل الدخول لمتابعة طلبك'));
       navigate('/login', { state: { from: location.pathname } });
       return;
     }
@@ -204,16 +243,16 @@ function ProductDetails() {
 
   const handleToggleWishlist = () => {
     if (!currentUser) {
-      toast.info('Please sign in to save pieces to your wishlist');
+      toast.info(tr('Please sign in to save pieces to your wishlist', 'يرجى تسجيل الدخول لحفظ القطع في المفضلة'));
       navigate('/login', { state: { from: location.pathname } });
       return;
     }
 
     dispatch(wishlistActions.toggleWishlist(product));
     if (isWishlisted) {
-      toast.info('Removed from saved wishlist');
+      toast.info(tr('Removed from saved wishlist', 'أُزيلت من المفضلة'));
     } else {
-      toast.success('Saved to your wishlist!');
+      toast.success(tr('Saved to your wishlist!', 'حُفظت في المفضلة!'));
     }
   };
 
@@ -221,18 +260,18 @@ function ProductDetails() {
     e.preventDefault();
 
     if (!currentUser) {
-      toast.info("Please sign in to submit a client appraisal");
+      toast.info(tr("Please sign in to submit a client appraisal", "يرجى تسجيل الدخول لإرسال تقييمك"));
       navigate('/login', { state: { from: location.pathname } });
       return;
     }
 
     if (!userRating || userRating < 1 || userRating > 5) {
-      toast.error("Please choose a rating star (1 to 5)");
+      toast.error(tr("Please choose a rating star (1 to 5)", "يرجى اختيار تقييم من 1 إلى 5 نجوم"));
       return;
     }
 
     if (!reviewText.trim()) {
-      toast.error("Please enter your appraisal commentary");
+      toast.error(tr("Please enter your appraisal commentary", "يرجى كتابة تعليقك على القطعة"));
       return;
     }
 
@@ -251,16 +290,16 @@ function ProductDetails() {
       setReviewsList((prev) => [savedReview, ...prev]);
       setReviewText("");
       setUserRating(5);
-      toast.success("Thank you! Your verified appraisal has been recorded.");
+      toast.success(tr("Thank you! Your verified appraisal has been recorded.", "شكرًا لك! تم تسجيل تقييمك الموثق."));
     } catch (err) {
-      toast.error("Failed to post appraisal. Please try again.");
+      toast.error(tr("Failed to post appraisal. Please try again.", "تعذّر نشر التقييم. يرجى المحاولة مرة أخرى."));
     } finally {
       setIsSubmittingReview(false);
     }
   };
 
   return (
-    <Helmet title={`${productName} | L'HABILLEUR`}>
+    <Helmet title={productName}>
       <CommonSection title={productName} />
 
       <section className="product__details-section">
@@ -270,7 +309,7 @@ function ProductDetails() {
             <Col lg="6" md="12">
               <div className="product__gallery-wrapper">
                 <div className="product__showcase-main">
-                  <span className="product__showcase-badge">ATELIER CRAFT</span>
+                  <span className="product__showcase-badge">{isAr ? 'صناعة الأتيليه' : 'ATELIER CRAFT'}</span>
                   <img
                     src={getProductImg(product)}
                     onError={(e) => handleImgError(e, product)}
@@ -287,16 +326,16 @@ function ProductDetails() {
                   <div className="product__category-designs">
                     <div className="product__category-designs-header">
                       <span className="product__category-designs-title">
-                        <i className="ri-layout-grid-line me-1"></i> More {category.toUpperCase()} Designs:
+                        <i className="ri-layout-grid-line me-1"></i> {isAr ? `تصاميم أخرى من ${categoryName}:` : `More ${categoryName.toUpperCase()} Designs:`}
                       </span>
-                      <span className="text-muted small">Select piece to switch</span>
+                      <span className="text-muted small">{isAr ? 'اختر قطعة للتبديل' : 'Select piece to switch'}</span>
                     </div>
 
                     <div className="product__thumbnails-row">
                       {/* Current Product */}
                       <div
                         className="product__thumb-item active current-piece"
-                        title={`${productName} (Current Piece)`}
+                        title={`${productName} (${tr('Current Piece', 'القطعة الحالية')})`}
                       >
                         <img
                           src={getProductImg(product)}
@@ -307,7 +346,7 @@ function ProductDetails() {
                           loading="lazy"
                           decoding="async"
                         />
-                        <span className="thumb-current-indicator">Current</span>
+                        <span className="thumb-current-indicator">{isAr ? 'الحالية' : 'Current'}</span>
                       </div>
 
                       {/* Other Pieces in the Same Category */}
@@ -316,12 +355,12 @@ function ProductDetails() {
                           key={item.id}
                           className="product__thumb-item"
                           onClick={() => navigate(`/shop/${item.id}`)}
-                          title={`Switch to: ${item.productName} ($${item.price})`}
+                          title={`${tr('Switch to:', 'التبديل إلى:')} ${localize(item, 'productName')} ($${item.price})`}
                         >
                           <img
                             src={getProductImg(item)}
                             onError={(e) => handleImgError(e, item)}
-                            alt={item.productName}
+                            alt={localize(item, 'productName')}
                             width="70"
                             height="70"
                             loading="lazy"
@@ -339,7 +378,7 @@ function ProductDetails() {
             {/* Right Column: In-Depth Product Information & Actions */}
             <Col lg="6" md="12">
               <div className="product__info-wrapper">
-                <div className="product__brand-label">L'HABILLEUR ATELIER &bull; {category.toUpperCase()}</div>
+                <div className="product__brand-label">{tr("L'HABILLEUR ATELIER", 'أتيليه لابييه')} &bull; {isAr ? categoryName : categoryName.toUpperCase()}</div>
                 <h1 className="product__title">{productName}</h1>
 
                 {/* Stock Indicator & Rating */}
@@ -362,10 +401,10 @@ function ProductDetails() {
                     ></span>
                     <span style={{ color: isOutOfStock ? '#f87171' : stockCount <= 5 ? '#fbbf24' : '#cbd5e1' }}>
                       {isOutOfStock
-                        ? 'Out of Stock • Commission on Hold'
+                        ? (isAr ? 'نفذت الكمية • الطلب متوقف مؤقتاً' : 'Out of Stock • Commission on Hold')
                         : stockCount <= 5
-                        ? `Limited Stock • Only ${stockCount} pieces left in Atelier`
-                        : `In Stock • ${stockCount} pieces ready for white-glove dispatch`}
+                        ? (isAr ? `مخزون محدود • متبقي ${stockCount} قطع فقط` : `Limited Stock • Only ${stockCount} pieces left in Atelier`)
+                        : (isAr ? `متوفر • ${stockCount} قطعة جاهزة للشحن` : `In Stock • ${stockCount} pieces ready for white-glove dispatch`)}
                     </span>
                   </div>
 
@@ -382,7 +421,7 @@ function ProductDetails() {
                       className="product__rating-link"
                       onClick={() => setTab("rev")}
                     >
-                      ({totalReviewsCount} reviews)
+                      ({totalReviewsCount} {isAr ? 'تقييم' : 'reviews'})
                     </span>
                   </div>
                 </div>
@@ -392,11 +431,13 @@ function ProductDetails() {
                   <div className="product__price-row">
                     <span className="product__price-current">${price}</span>
                     <span className="product__price-original">${originalPrice}</span>
-                    <span className="product__price-save">Save 20%</span>
+                    <span className="product__price-save">{isAr ? 'وفر 20%' : 'Save 20%'}</span>
                   </div>
                   <p className="product__installment-text">
                     <i className="ri-shield-flash-line me-1 text-primary"></i>
-                    Or 4 interest-free installments of <strong>${installmentAmount}</strong> with Atelier Pay.
+                    {isAr
+                      ? <>أو 4 دفعات بدون فوائد بقيمة <strong>${installmentAmount}</strong> شهرياً.</>
+                      : <>Or 4 interest-free installments of <strong>${installmentAmount}</strong> with Atelier Pay.</>}
                   </p>
                 </div>
 
@@ -411,7 +452,7 @@ function ProductDetails() {
                         type="button"
                         onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                         disabled={isOutOfStock}
-                        aria-label="Decrease quantity"
+                        aria-label={tr('Decrease quantity', 'تقليل الكمية')}
                       >
                         <i className="ri-subtract-line"></i>
                       </button>
@@ -420,7 +461,7 @@ function ProductDetails() {
                         type="button"
                         onClick={() => setQuantity((q) => Math.min(stockCount, q + 1))}
                         disabled={isOutOfStock || quantity >= stockCount}
-                        aria-label="Increase quantity"
+                        aria-label={tr('Increase quantity', 'زيادة الكمية')}
                       >
                         <i className="ri-add-line"></i>
                       </button>
@@ -433,15 +474,17 @@ function ProductDetails() {
                       disabled={isOutOfStock}
                     >
                       <i className="ri-shopping-bag-line"></i>{' '}
-                      {isOutOfStock ? 'Fully Committed' : `Add to Bag ($${price * quantity})`}
+                      {isOutOfStock
+                        ? (isAr ? 'نفذت الكمية' : 'Fully Committed')
+                        : (isAr ? `أضف إلى الحقيبة ($${price * quantity})` : `Add to Bag ($${price * quantity})`)}
                     </button>
 
                     <button
                       type="button"
                       className={`product__wishlist-cta ${isWishlisted ? 'active' : ''}`}
                       onClick={handleToggleWishlist}
-                      title={isWishlisted ? 'Saved in Wishlist' : 'Save to Wishlist'}
-                      aria-label="Toggle wishlist"
+                      title={isWishlisted ? tr('Saved in Wishlist', 'محفوظة في المفضلة') : tr('Save to Wishlist', 'حفظ في المفضلة')}
+                      aria-label={tr('Toggle wishlist', 'تبديل المفضلة')}
                     >
                       <i className={isWishlisted ? 'ri-heart-fill' : 'ri-heart-line'}></i>
                     </button>
@@ -453,9 +496,10 @@ function ProductDetails() {
                     onClick={handleBuyNow}
                     disabled={isOutOfStock}
                   >
-                    {isOutOfStock ? 'Piece Out of Stock' : (
+                    {isOutOfStock ? (isAr ? 'القطعة غير متوفرة' : 'Piece Out of Stock') : (
                       <>
-                        Buy Now with Instant Checkout <i className="ri-arrow-right-line ms-1"></i>
+                        {isAr ? 'اشترِ الآن فوراً' : 'Buy Now with Instant Checkout'}{' '}
+                        <i className={`ri-arrow-${isAr ? 'left' : 'right'}-line ms-1`}></i>
                       </>
                     )}
                   </button>
@@ -468,7 +512,7 @@ function ProductDetails() {
                       <i className="ri-ruler-2-line"></i>
                     </div>
                     <div className="product__spec-content">
-                      <span className="product__spec-label">Dimensions</span>
+                      <span className="product__spec-label">{isAr ? 'الأبعاد' : 'Dimensions'}</span>
                       <span className="product__spec-value">{specs.dimensions}</span>
                     </div>
                   </div>
@@ -478,7 +522,7 @@ function ProductDetails() {
                       <i className="ri-leaf-line"></i>
                     </div>
                     <div className="product__spec-content">
-                      <span className="product__spec-label">Materials</span>
+                      <span className="product__spec-label">{isAr ? 'الخامات' : 'Materials'}</span>
                       <span className="product__spec-value">{specs.materials}</span>
                     </div>
                   </div>
@@ -488,7 +532,7 @@ function ProductDetails() {
                       <i className="ri-shield-star-line"></i>
                     </div>
                     <div className="product__spec-content">
-                      <span className="product__spec-label">Warranty</span>
+                      <span className="product__spec-label">{isAr ? 'الضمان' : 'Warranty'}</span>
                       <span className="product__spec-value">{specs.warranty}</span>
                     </div>
                   </div>
@@ -498,7 +542,7 @@ function ProductDetails() {
                       <i className="ri-truck-line"></i>
                     </div>
                     <div className="product__spec-content">
-                      <span className="product__spec-label">Courier Delivery</span>
+                      <span className="product__spec-label">{isAr ? 'التوصيل' : 'Courier Delivery'}</span>
                       <span className="product__spec-value">{specs.delivery}</span>
                     </div>
                   </div>
@@ -512,7 +556,7 @@ function ProductDetails() {
                     onClick={() => setIsSizeGuideOpen(true)}
                   >
                     <i className="ri-ruler-2-line text-warning fs-5"></i>
-                    <span>View Architectural Dimensions &amp; Doorway Space Guide</span>
+                    <span>{isAr ? 'عرض دليل الأبعاد المعمارية ومساحة المداخل' : 'View Architectural Dimensions & Doorway Space Guide'}</span>
                   </button>
                 </div>
 
@@ -520,19 +564,19 @@ function ProductDetails() {
                 <div className="product__assurance-row">
                   <div className="product__assurance-item">
                     <i className="ri-checkbox-circle-fill"></i>
-                    <span>Free White-Glove Courier Delivery</span>
+                    <span>{isAr ? 'توصيل وشحن مؤمّن مجاني' : 'Free White-Glove Courier Delivery'}</span>
                   </div>
                   <div className="product__assurance-item">
                     <i className="ri-checkbox-circle-fill"></i>
-                    <span>30-Day Risk-Free In-Home Trial</span>
+                    <span>{isAr ? 'تجربة منزلية خالية من المخاطر لمدة 30 يوماً' : '30-Day Risk-Free In-Home Trial'}</span>
                   </div>
                   <div className="product__assurance-item">
                     <i className="ri-checkbox-circle-fill"></i>
-                    <span>100% Certified Authentic Craft</span>
+                    <span>{isAr ? 'جودة حرفية أصلية معتمدة 100%' : '100% Certified Authentic Craft'}</span>
                   </div>
                   <div className="product__assurance-item">
                     <i className="ri-checkbox-circle-fill"></i>
-                    <span>Cash on Delivery or Secure Card</span>
+                    <span>{isAr ? 'الدفع عند الاستلام أو إلكترونياً بأمان' : 'Cash on Delivery or Secure Card'}</span>
                   </div>
                 </div>
               </div>
@@ -552,14 +596,14 @@ function ProductDetails() {
                   className={`tab__item ${tab === "desc" ? "active__tab" : ""}`}
                   onClick={() => setTab("desc")}
                 >
-                  Architectural Description
+                  {isAr ? 'الوصف المعماري' : 'Architectural Description'}
                 </button>
                 <button
                   type="button"
                   className={`tab__item ${tab === "rev" ? "active__tab" : ""}`}
                   onClick={() => setTab("rev")}
                 >
-                  Customer Reviews ({totalReviewsCount})
+                  {isAr ? `تقييمات العملاء (${totalReviewsCount})` : `Customer Reviews (${totalReviewsCount})`}
                 </button>
               </div>
 
@@ -581,25 +625,27 @@ function ProductDetails() {
                           <i className="ri-star-s-fill"></i>
                           <i className="ri-star-half-s-fill"></i>
                         </div>
-                        <p className="text-muted small m-0">Based on verified atelier client appraisals</p>
+                        <p className="text-muted small m-0">
+                          {isAr ? 'بناءً على تقييمات عملاء الأتيليه الموثقين' : 'Based on verified atelier client appraisals'}
+                        </p>
 
                         <div className="mt-3 pt-3 border-top text-start">
                           <div className="reviews__breakdown-bar">
-                            <span>5 Stars</span>
+                            <span>{isAr ? '5 نجوم' : '5 Stars'}</span>
                             <div className="reviews__progress-track">
                               <div className="reviews__progress-fill" style={{ width: '85%' }}></div>
                             </div>
                             <span>85%</span>
                           </div>
                           <div className="reviews__breakdown-bar">
-                            <span>4 Stars</span>
+                            <span>{isAr ? '4 نجوم' : '4 Stars'}</span>
                             <div className="reviews__progress-track">
                               <div className="reviews__progress-fill" style={{ width: '12%' }}></div>
                             </div>
                             <span>12%</span>
                           </div>
                           <div className="reviews__breakdown-bar">
-                            <span>3 Stars</span>
+                            <span>{isAr ? '3 نجوم' : '3 Stars'}</span>
                             <div className="reviews__progress-track">
                               <div className="reviews__progress-fill" style={{ width: '3%' }}></div>
                             </div>
@@ -614,8 +660,8 @@ function ProductDetails() {
                             <div key={item.id || index} className="review__item">
                               <div className="review__item-header">
                                 <span className="review__author">
-                                  {item.userName || "Verified Buyer"}
-                                  <i className="ri-shield-check-fill" title="Verified Customer"></i>
+                                  {item.userName || tr("Verified Buyer", "مشترٍ موثق")}
+                                  <i className="ri-shield-check-fill" title={tr("Verified Customer", "عميل موثق")}></i>
                                 </span>
                                 <div className="review__stars">
                                   {[...Array(Math.round(item.rating || 5))].map((_, i) => (
@@ -623,14 +669,14 @@ function ProductDetails() {
                                   ))}
                                 </div>
                               </div>
-                              <p className="review__text">{item.text}</p>
+                              <p className="review__text">{localize(item, 'text')}</p>
                             </div>
                           ))
                         ) : (
                           <div className="review__item">
                             <div className="review__item-header">
                               <span className="review__author">
-                                Alexandra S.
+                                {tr('Alexandra S.', 'ألكسندرا س.')}
                                 <i className="ri-shield-check-fill"></i>
                               </span>
                               <div className="review__stars">
@@ -642,7 +688,10 @@ function ProductDetails() {
                               </div>
                             </div>
                             <p className="review__text">
-                              Spectacular craftsmanship. The wood finish and upholstery texture are even more exquisite in person than on camera.
+                              {tr(
+                                'Spectacular craftsmanship. The wood finish and upholstery texture are even more exquisite in person than on camera.',
+                                'حرفية مذهلة. لمسة الخشب النهائية وملمس التنجيد أروع على الطبيعة مما يظهر في الصور.'
+                              )}
                             </p>
                           </div>
                         )}
@@ -659,9 +708,11 @@ function ProductDetails() {
                               style={{ fontSize: "2.8rem", color: "#f8af3b" }}
                             ></i>
                           </div>
-                          <h4 className="fw-bold mb-2">Member Appraisal Only</h4>
+                          <h4 className="fw-bold mb-2">{isAr ? 'التقييم للأعضاء فقط' : 'Member Appraisal Only'}</h4>
                           <p className="text-muted small mb-4" style={{ maxWidth: "300px", margin: "0 auto" }}>
-                            To preserve authentic appraisals from verified atelier clients, reviews are exclusively available to registered members.
+                            {isAr
+                              ? 'للحفاظ على مصداقية التقييمات، كتابة التقييمات متاحة فقط للأعضاء المسجلين.'
+                              : 'To preserve authentic appraisals from verified atelier clients, reviews are exclusively available to registered members.'}
                           </p>
                           <button
                             type="button"
@@ -670,15 +721,15 @@ function ProductDetails() {
                               navigate("/login", { state: { from: location.pathname } })
                             }
                           >
-                            Sign In to Leave an Appraisal &rarr;
+                            {isAr ? 'سجّل الدخول لكتابة تقييم' : 'Sign In to Leave an Appraisal'} {isAr ? '←' : '→'}
                           </button>
                         </div>
                       ) : (
                         <div className="review__form-card">
                           <div className="d-flex align-items-center justify-content-between mb-3 pb-3 border-bottom">
                             <div>
-                              <h4 className="m-0">Share Your Appraisal</h4>
-                              <span className="text-muted small">Verified Client Feedback</span>
+                              <h4 className="m-0">{isAr ? 'شارك تقييمك' : 'Share Your Appraisal'}</h4>
+                              <span className="text-muted small">{isAr ? 'تقييم عميل موثق' : 'Verified Client Feedback'}</span>
                             </div>
                             <span className="badge bg-light text-dark border px-2 py-1 small">
                               <i className="ri-shield-check-fill text-warning me-1"></i>
@@ -689,7 +740,7 @@ function ProductDetails() {
                           <form onSubmit={submitHandler}>
                             <div className="mb-3">
                               <label className="text-muted small fw-semibold d-block mb-1">
-                                Your Rating
+                                {isAr ? 'تقييمك' : 'Your Rating'}
                               </label>
                               <div className="review__star-select">
                                 {[1, 2, 3, 4, 5].map((num) => (
@@ -697,7 +748,7 @@ function ProductDetails() {
                                     key={num}
                                     onClick={() => setUserRating(num)}
                                     className={userRating >= num ? "selected" : ""}
-                                    title={`${num} stars`}
+                                    title={isAr ? `${num} ${num === 1 ? 'نجمة' : num === 2 ? 'نجمتان' : 'نجوم'}` : `${num} stars`}
                                   >
                                     <i className="ri-star-s-fill"></i>
                                   </span>
@@ -707,11 +758,11 @@ function ProductDetails() {
 
                             <div className="mb-3">
                               <label className="text-muted small fw-semibold d-block mb-1">
-                                Your Experience & Craftsmanship Feedback
+                                {isAr ? 'تجربتك ورأيك في الخامة والجودة' : 'Your Experience & Craftsmanship Feedback'}
                               </label>
                               <textarea
                                 rows={4}
-                                placeholder="Describe the aesthetic, quality, ergonomics, and living comfort..."
+                                placeholder={isAr ? 'صف التصميم والجودة والراحة...' : 'Describe the aesthetic, quality, ergonomics, and living comfort...'}
                                 className="review__textarea"
                                 value={reviewText}
                                 onChange={(e) => setReviewText(e.target.value)}
@@ -727,10 +778,10 @@ function ProductDetails() {
                               {isSubmittingReview ? (
                                 <>
                                   <i className="ri-loader-4-line ri-spin me-2"></i>
-                                  Recording Appraisal...
+                                  {isAr ? 'جاري حفظ التقييم...' : 'Recording Appraisal...'}
                                 </>
                               ) : (
-                                "Submit Verified Appraisal"
+                                isAr ? "إرسال التقييم الموثق" : "Submit Verified Appraisal"
                               )}
                             </button>
                           </form>
@@ -746,7 +797,7 @@ function ProductDetails() {
             {relatedProducts.length > 0 && (
               <>
                 <Col lg="12" className="mt-5 pt-3">
-                  <h3 className="section__title">Curated Complementary Pieces</h3>
+                  <h3 className="section__title">{isAr ? 'قطع متناسقة مقترحة' : 'Curated Complementary Pieces'}</h3>
                 </Col>
                 <ProductsList data={relatedProducts} />
               </>

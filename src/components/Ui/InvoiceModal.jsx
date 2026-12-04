@@ -2,9 +2,13 @@ import React, { useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { getProductImg, handleImgError } from "../../utils/imageHelper";
 import "../../styles/invoice.css";
+import useLanguage from "../../custom-hooks/useLanguage";
+import useOrderLabels from "../../custom-hooks/useOrderLabels";
 
 const InvoiceModal = ({ order, isOpen, onClose }) => {
   const invoiceRef = useRef(null);
+  const { isAr, tr, localize } = useLanguage();
+  const { statusLabel, paymentLabel } = useOrderLabels();
 
   if (!isOpen || !order) return null;
 
@@ -18,7 +22,7 @@ const InvoiceModal = ({ order, isOpen, onClose }) => {
 
     // Create an isolated hidden iframe for clean, full-content printing
     const iframe = document.createElement("iframe");
-    iframe.setAttribute("title", "Print Atelier Invoice");
+    iframe.setAttribute("title", tr("Print Atelier Invoice", "طباعة فاتورة الأتيليه"));
     iframe.style.position = "fixed";
     iframe.style.right = "0";
     iframe.style.bottom = "0";
@@ -31,10 +35,10 @@ const InvoiceModal = ({ order, isOpen, onClose }) => {
     doc.open();
     doc.write(`
       <!DOCTYPE html>
-      <html lang="en">
+      <html lang="${isAr ? "ar" : "en"}" dir="${isAr ? "rtl" : "ltr"}">
       <head>
         <meta charset="utf-8" />
-        <title>L'HABILLEUR Atelier Invoice #${order.orderNumber || "Invoice"}</title>
+        <title>${tr("L'HABILLEUR Atelier Invoice", "فاتورة أتيليه لابييه")} #${order.orderNumber || ""}</title>
         <style>
           * {
             box-sizing: border-box;
@@ -82,7 +86,7 @@ const InvoiceModal = ({ order, isOpen, onClose }) => {
             line-height: 1.45;
           }
           .invoice__meta {
-            text-align: right;
+            text-align: end;
           }
           .invoice__meta-title {
             font-size: 1.3rem;
@@ -113,7 +117,7 @@ const InvoiceModal = ({ order, isOpen, onClose }) => {
             text-align: center;
           }
           .text-end {
-            text-align: right;
+            text-align: end;
           }
           .fw-bold {
             font-weight: 700;
@@ -160,7 +164,7 @@ const InvoiceModal = ({ order, isOpen, onClose }) => {
             letter-spacing: 0.8px;
             padding: 10px 14px;
             border-bottom: 1.5px solid #cbd5e1;
-            text-align: left;
+            text-align: start;
           }
           .invoice__table td {
             padding: 12px 14px;
@@ -253,10 +257,10 @@ const InvoiceModal = ({ order, isOpen, onClose }) => {
   };
 
   const formatDate = (dateString) => {
-    if (!dateString) return "Recent Order";
+    if (!dateString) return tr("Recent Order", "طلب حديث");
     try {
       const date = new Date(dateString);
-      return date.toLocaleDateString("en-US", {
+      return date.toLocaleDateString(isAr ? "ar-EG" : "en-US", {
         year: "numeric",
         month: "long",
         day: "numeric",
@@ -280,7 +284,7 @@ const InvoiceModal = ({ order, isOpen, onClose }) => {
           {/* Actions Bar (Not Printed) */}
           <div className="invoice__actions-bar">
             <span className="invoice__actions-bar-title">
-              <i className="ri-file-text-line"></i> Atelier Official Invoice #
+              <i className="ri-file-text-line"></i> {tr("Atelier Official Invoice #", "الفاتورة الرسمية للأتيليه #")}
               {order.orderNumber}
             </span>
 
@@ -289,9 +293,9 @@ const InvoiceModal = ({ order, isOpen, onClose }) => {
                 type="button"
                 className="invoice__print-btn"
                 onClick={handlePrint}
-                title="Print or Save as PDF"
+                title={tr("Print or Save as PDF", "طباعة أو حفظ بصيغة PDF")}
               >
-                <i className="ri-printer-line"></i> Print / Save PDF
+                <i className="ri-printer-line"></i> {tr("Print / Save PDF", "طباعة / حفظ PDF")}
               </button>
 
               <button
@@ -299,7 +303,7 @@ const InvoiceModal = ({ order, isOpen, onClose }) => {
                 className="invoice__close-btn"
                 onClick={onClose}
               >
-                Close
+                {tr("Close", "إغلاق")}
               </button>
             </div>
           </div>
@@ -310,28 +314,28 @@ const InvoiceModal = ({ order, isOpen, onClose }) => {
             <div className="invoice__header">
               <div className="invoice__brand">
                 <h2>L'HABILLEUR</h2>
-                <span>ATELIER DE MAISON</span>
+                <span>{tr("ATELIER DE MAISON", "أتيليه الديكور المنزلي")}</span>
                 <p>
-                  Flagship Luxury Living Gallery
+                  {tr("Flagship Luxury Living Gallery", "المعرض الرئيسي للأثاث الفاخر")}
                   <br />
-                  5th Settlement, New Cairo, Egypt
+                  {tr("5th Settlement, New Cairo, Egypt", "التجمع الخامس، القاهرة الجديدة، مصر")}
                   <br />
                   concierge@lhabilleur.com &bull; +20 100 000 0000
                 </p>
               </div>
 
               <div className="invoice__meta">
-                <h3 className="invoice__meta-title">Official Invoice</h3>
+                <h3 className="invoice__meta-title">{tr("Official Invoice", "فاتورة رسمية")}</h3>
                 <div className="invoice__meta-item">
-                  Invoice No: <strong>#INV-{order.orderNumber}</strong>
+                  {tr("Invoice No:", "رقم الفاتورة:")} <strong>#INV-{order.orderNumber}</strong>
                 </div>
                 <div className="invoice__meta-item">
-                  Date: <strong>{formatDate(order.createdAt)}</strong>
+                  {tr("Date:", "التاريخ:")} <strong>{formatDate(order.createdAt)}</strong>
                 </div>
                 <div className="invoice__meta-item">
-                  Status:{" "}
+                  {tr("Status:", "الحالة:")}{" "}
                   <strong className="text-uppercase text-success">
-                    {order.status || "Confirmed & Verified"}
+                    {order.status ? statusLabel(order.status) : tr("Confirmed & Verified", "مؤكد وموثّق")}
                   </strong>
                 </div>
               </div>
@@ -340,14 +344,14 @@ const InvoiceModal = ({ order, isOpen, onClose }) => {
             {/* Customer & Billing Information */}
             <div className="invoice__info-row">
               <div className="invoice__info-col">
-                <h6>Billed & Shipped To</h6>
+                <h6>{tr("Billed & Shipped To", "بيانات الفاتورة والشحن إلى")}</h6>
                 <p>
                   <strong>{order.customerName}</strong>
                 </p>
                 <p>{order.shippingAddress?.address}</p>
                 <p>
                   {order.shippingAddress?.city},{" "}
-                  {order.shippingAddress?.country || "Egypt"}
+                  {order.shippingAddress?.country || tr("Egypt", "مصر")}
                 </p>
                 <p>
                   <i className="ri-phone-line me-1"></i> {order.phoneNumber}
@@ -356,15 +360,15 @@ const InvoiceModal = ({ order, isOpen, onClose }) => {
               </div>
 
               <div className="invoice__info-col">
-                <h6>Delivery & Payment Details</h6>
+                <h6>{tr("Delivery & Payment Details", "تفاصيل التوصيل والدفع")}</h6>
                 <p>
-                  <strong>Service:</strong> White-Glove In-Home Delivery
+                  <strong>{tr("Service:", "الخدمة:")}</strong> {tr("White-Glove In-Home Delivery", "توصيل وتركيب داخل المنزل بعناية فائقة")}
                 </p>
                 <p>
-                  <strong>Payment Method:</strong> Cash on Delivery (COD)
+                  <strong>{tr("Payment Method:", "طريقة الدفع:")}</strong> {paymentLabel(order.paymentMethod)}
                 </p>
                 <p>
-                  <strong>Atelier Client ID:</strong> {order.userId?.slice(0, 10)}...
+                  <strong>{tr("Atelier Client ID:", "رقم العميل لدى الأتيليه:")}</strong> {order.userId?.slice(0, 10)}...
                 </p>
               </div>
             </div>
@@ -373,10 +377,10 @@ const InvoiceModal = ({ order, isOpen, onClose }) => {
             <table className="invoice__table">
               <thead>
                 <tr>
-                  <th>Item & Specification</th>
-                  <th className="text-center">Qty</th>
-                  <th className="text-end">Unit Price</th>
-                  <th className="text-end">Total</th>
+                  <th>{tr("Item & Specification", "القطعة والمواصفات")}</th>
+                  <th className="text-center">{tr("Qty", "الكمية")}</th>
+                  <th className="text-end">{tr("Unit Price", "سعر الوحدة")}</th>
+                  <th className="text-end">{tr("Total", "الإجمالي")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -387,13 +391,13 @@ const InvoiceModal = ({ order, isOpen, onClose }) => {
                         <img
                           src={getProductImg(item)}
                           onError={(e) => handleImgError(e, item)}
-                          alt={item.productName}
+                          alt={localize(item, "productName")}
                           className="invoice__item-thumb"
                         />
                         <div>
-                          <strong>{item.productName}</strong>
+                          <strong>{localize(item, "productName")}</strong>
                           <div className="text-muted small">
-                            Atelier Heritage Furniture Collection
+                            {tr("Atelier Heritage Furniture Collection", "مجموعة أثاث الأتيليه التراثية")}
                           </div>
                         </div>
                       </div>
@@ -412,31 +416,31 @@ const InvoiceModal = ({ order, isOpen, onClose }) => {
             <div className="invoice__summary-row">
               <div className="invoice__summary-card">
                 <div className="invoice__calc-row">
-                  <span>Subtotal:</span>
+                  <span>{tr("Subtotal:", "المجموع الفرعي:")}</span>
                   <span>
                     ${(order.items || []).reduce((acc, i) => acc + (Number(i.price || 0) * Number(i.quantity || 1)), 0) || order.totalAmount}
                   </span>
                 </div>
                 {order.discountAmount > 0 && (
                   <div className="invoice__calc-row" style={{ color: '#b45309', fontWeight: 600 }}>
-                    <span>Privilege Voucher ({order.couponCode || 'PROMO'}):</span>
+                    <span>{tr('Privilege Voucher', 'قسيمة الامتياز')} ({order.couponCode || 'PROMO'}):</span>
                     <span>-${order.discountAmount}</span>
                   </div>
                 )}
                 <div className="invoice__calc-row">
-                  <span>White-Glove Delivery:</span>
+                  <span>{tr("White-Glove Delivery:", "التوصيل المؤمّن:")}</span>
                   {Number(order.shippingFee) > 0 ? (
                     <span>${order.shippingFee}</span>
                   ) : (
-                    <span className="text-success fw-bold">FREE</span>
+                    <span className="text-success fw-bold">{tr("FREE", "مجاني")}</span>
                   )}
                 </div>
                 <div className="invoice__calc-row">
-                  <span>VAT (14% Included):</span>
+                  <span>{tr("VAT (14% Included):", "ضريبة القيمة المضافة (14% مشمولة):")}</span>
                   <span>$0.00</span>
                 </div>
                 <div className="invoice__calc-row total">
-                  <span>Grand Total:</span>
+                  <span>{tr("Grand Total:", "الإجمالي الكلي:")}</span>
                   <span>${order.totalAmount}</span>
                 </div>
               </div>
@@ -445,13 +449,17 @@ const InvoiceModal = ({ order, isOpen, onClose }) => {
             {/* Footer Seal & Legal Warranty */}
             <div className="invoice__footer">
               <p className="invoice__warranty">
-                <strong>Authenticity Guarantee:</strong> Each L'HABILLEUR piece is handcrafted with sustainable kiln-dried solid timber and artisanal textiles. Includes our official 5-Year Structural Frame Warranty and 30-Day Comfort Trial.
+                <strong>{tr("Authenticity Guarantee:", "ضمان الأصالة:")}</strong>{" "}
+                {tr(
+                  "Each L'HABILLEUR piece is handcrafted with sustainable kiln-dried solid timber and artisanal textiles. Includes our official 5-Year Structural Frame Warranty and 30-Day Comfort Trial.",
+                  "كل قطعة من لابييه مصنوعة يدوياً من الخشب الصلب المجفف بالأفران من مصادر مستدامة وأقمشة حِرفية، وتشمل ضماننا الرسمي للهيكل لمدة 5 سنوات وفترة تجربة الراحة لمدة 30 يوماً."
+                )}
               </p>
 
               <div className="invoice__stamp">
-                Certified Authentic
+                {tr("Certified Authentic", "أصالة معتمدة")}
                 <br />
-                L'HABILLEUR ATELIER
+                {tr("L'HABILLEUR ATELIER", "أتيليه لابييه")}
               </div>
             </div>
           </div>

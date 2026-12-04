@@ -45,6 +45,7 @@ const cartSlice = createSlice({
         state.cartItems.push({
           id: newItem.id,
           productName: newItem.productName,
+          productNameAr: newItem.productNameAr,
           imgUrl: newItem.imgUrl,
           price: newItem.price,
           quantity: 1,

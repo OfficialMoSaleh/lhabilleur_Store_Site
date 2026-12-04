@@ -7,6 +7,7 @@ import "../styles/shop.css";
 import { subscribeToProducts, getInitialProducts } from "../services/productService";
 import ProductsList from "../components/Ui/ProductsList";
 import RecentlyViewed from "../components/Ui/RecentlyViewed";
+import useLanguage from "../custom-hooks/useLanguage";
 
 const MAX_CATALOG_PRICE = 700;
 const MIN_CATALOG_PRICE = 85;
@@ -48,24 +49,28 @@ const matchesMaterial = (productMaterial, filter) => {
 };
 
 const materialLabels = {
-  wood: "Solid Wood & Oak",
-  boucle: "Bouclé Texture",
-  linen: "Belgian Linen",
-  velvet: "Tailored Velvet",
-  marble: "Marble & Travertine",
-  brass: "Brushed Brass",
-  ceramic: "Ceramic Stoneware",
+  wood: { en: "Solid Wood & Oak", ar: "خشب طبيعي وبلوط" },
+  boucle: { en: "Textured Bouclé", ar: "قماش بوكليه" },
+  linen: { en: "Belgian Linen", ar: "كتان بلجيكي" },
+  velvet: { en: "Tailored Velvet", ar: "قطيفة فاخرة" },
+  marble: { en: "Marble & Travertine", ar: "رخام وترافرتين" },
+  brass: { en: "Brushed Brass & Metal", ar: "نحاس مصقول ومعدن" },
+  ceramic: { en: "Ceramic Stoneware", ar: "سيراميك وخزف" },
 };
 
-const categoryLabels = {
-  sofa: "Sofas & Sectionals",
-  chair: "Chairs & Armchairs",
-  table: "Dining & Coffee Tables",
-  lighting: "Designer Lighting",
-  decor: "Home Accents & Decor",
-};
+const CATEGORY_KEYS = ["sofa", "chair", "table", "lighting", "decor"];
 
 function Shop() {
+  const { t, tr, lang, categoryLabel } = useLanguage();
+  const isAr = lang === "ar";
+  const materialLabel = (key) =>
+    materialLabels[key] ? tr(materialLabels[key].en, materialLabels[key].ar) : key;
+  const sortLabel = (key) =>
+    key === "low-to-high"
+      ? t("shop_sort_asc")
+      : key === "high-to-low"
+      ? t("shop_sort_desc")
+      : tr("Top Rated", "الأعلى تقييماً");
   const [searchParams, setSearchParams] = useSearchParams();
   const categoryParam = searchParams.get("category");
 
@@ -142,12 +147,17 @@ function Shop() {
     // 4. Search Filter
     if (searchTerm.trim()) {
       const term = searchTerm.toLowerCase().trim();
+      const has = (v) => typeof v === "string" && v.toLowerCase().includes(term);
       result = result.filter(
         (item) =>
-          item.productName.toLowerCase().includes(term) ||
-          (item.material && item.material.toLowerCase().includes(term)) ||
-          item.category.toLowerCase().includes(term) ||
-          item.shortDesc.toLowerCase().includes(term)
+          has(item.productName) ||
+          has(item.productNameAr) ||
+          has(item.material) ||
+          has(item.materialAr) ||
+          has(item.category) ||
+          has(categoryLabel(item.category)) ||
+          has(item.shortDesc) ||
+          has(item.shortDescAr)
       );
     }
 
@@ -161,11 +171,11 @@ function Shop() {
     }
 
     return result;
-  }, [allProducts, filterCategory, filterMaterial, priceLimit, searchTerm, sortOrder]);
+  }, [allProducts, filterCategory, filterMaterial, priceLimit, searchTerm, sortOrder, categoryLabel]);
 
   return (
-    <Helmet title="Shop Collection | L'HABILLEUR">
-      <CommonSection title="Atelier Collection" />
+    <Helmet title={tr("Shop Collection", "المتجر")}>
+      <CommonSection title={t("shop_title")} />
 
       <section className="py-4">
         <Container>
@@ -176,10 +186,10 @@ function Shop() {
               <div className="search__box mb-0">
                 <input
                   type="text"
-                  placeholder="Search piece, material, or style..."
+                  placeholder={t("shop_search_ph")}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   value={searchTerm}
-                  aria-label="Search catalog"
+                  aria-label={tr("Search catalog", "ابحث في الكتالوج")}
                 />
                 <span>
                   <i className="ri-search-line" />
@@ -193,14 +203,12 @@ function Shop() {
                 <select
                   onChange={handleCategoryChange}
                   value={filterCategory}
-                  aria-label="Filter by category"
+                  aria-label={tr("Filter by category", "تصفية حسب الفئة")}
                 >
-                  <option value="">All Categories</option>
-                  <option value="sofa">Sofas & Sectionals</option>
-                  <option value="chair">Chairs & Armchairs</option>
-                  <option value="table">Dining & Coffee Tables</option>
-                  <option value="lighting">Designer Lighting</option>
-                  <option value="decor">Home Accents & Decor</option>
+                  <option value="">{t("shop_all_cats")}</option>
+                  {CATEGORY_KEYS.map((key) => (
+                    <option key={key} value={key}>{categoryLabel(key)}</option>
+                  ))}
                 </select>
               </div>
             </Col>
@@ -211,16 +219,12 @@ function Shop() {
                 <select
                   onChange={(e) => setFilterMaterial(e.target.value)}
                   value={filterMaterial}
-                  aria-label="Filter by material"
+                  aria-label={tr("Filter by material", "تصفية حسب الخامة")}
                 >
-                  <option value="">All Materials & Finishes</option>
-                  <option value="wood">Solid Wood & Oak</option>
-                  <option value="boucle">Textured Bouclé</option>
-                  <option value="linen">Belgian Linen</option>
-                  <option value="velvet">Tailored Velvet</option>
-                  <option value="marble">Marble & Travertine</option>
-                  <option value="brass">Brushed Brass & Metal</option>
-                  <option value="ceramic">Ceramic Stoneware</option>
+                  <option value="">{t("shop_all_mats")}</option>
+                  {Object.keys(materialLabels).map((key) => (
+                    <option key={key} value={key}>{materialLabel(key)}</option>
+                  ))}
                 </select>
               </div>
             </Col>
@@ -231,12 +235,12 @@ function Shop() {
                 <select
                   onChange={(e) => setSortOrder(e.target.value)}
                   value={sortOrder}
-                  aria-label="Sort products"
+                  aria-label={tr("Sort products", "ترتيب المنتجات")}
                 >
-                  <option value="">Sort: Featured</option>
-                  <option value="low-to-high">Price: Low to High</option>
-                  <option value="high-to-low">Price: High to Low</option>
-                  <option value="rating">Top Rated</option>
+                  <option value="">{t("shop_sort_default")}</option>
+                  <option value="low-to-high">{t("shop_sort_asc")}</option>
+                  <option value="high-to-low">{t("shop_sort_desc")}</option>
+                  <option value="rating">{sortLabel("rating")}</option>
                 </select>
               </div>
             </Col>
@@ -246,10 +250,12 @@ function Shop() {
           <div className="price-filter-card">
             <div className="price-filter__header">
               <span className="price-filter__title">
-                <i className="ri-money-dollar-circle-line"></i> Maximum Price Limit
+                <i className="ri-money-dollar-circle-line"></i> {tr("Maximum Price Limit", "الحد الأقصى للسعر")}
               </span>
               <span className="price-filter__value">
-                {priceLimit >= MAX_CATALOG_PRICE ? "All Prices (Up to $700)" : `Up to $${priceLimit}`}
+                {priceLimit >= MAX_CATALOG_PRICE
+                  ? tr(`All Prices (Up to $${MAX_CATALOG_PRICE})`, `كل الأسعار (حتى ${MAX_CATALOG_PRICE}$)`)
+                  : tr(`Up to $${priceLimit}`, `حتى ${priceLimit}$`)}
               </span>
             </div>
 
@@ -261,38 +267,38 @@ function Shop() {
               value={priceLimit}
               onChange={(e) => setPriceLimit(Number(e.target.value))}
               className="price-filter__slider"
-              aria-label="Maximum Price Range"
+              aria-label={tr("Maximum Price Range", "نطاق السعر الأقصى")}
             />
 
             <div className="price-filter__presets">
-              <span className="text-muted small me-1">Quick Presets:</span>
+              <span className="text-muted small me-1">{tr("Quick Presets:", "اختيارات سريعة:")}</span>
               <button
                 type="button"
                 className={`price-preset-btn ${priceLimit >= MAX_CATALOG_PRICE ? "active" : ""}`}
                 onClick={() => setPriceLimit(MAX_CATALOG_PRICE)}
               >
-                All
+                {tr("All", "الكل")}
               </button>
               <button
                 type="button"
                 className={`price-preset-btn ${priceLimit === 150 ? "active" : ""}`}
                 onClick={() => setPriceLimit(150)}
               >
-                Under $150
+                {tr("Under $150", "أقل من 150$")}
               </button>
               <button
                 type="button"
                 className={`price-preset-btn ${priceLimit === 300 ? "active" : ""}`}
                 onClick={() => setPriceLimit(300)}
               >
-                Under $300
+                {tr("Under $300", "أقل من 300$")}
               </button>
               <button
                 type="button"
                 className={`price-preset-btn ${priceLimit === 450 ? "active" : ""}`}
                 onClick={() => setPriceLimit(450)}
               >
-                Under $450
+                {tr("Under $450", "أقل من 450$")}
               </button>
             </div>
           </div>
@@ -300,18 +306,18 @@ function Shop() {
           {/* Active Filter Badges */}
           {hasActiveFilters && (
             <div className="active-filters-wrapper">
-              <span className="active-filters__label">Active Filters:</span>
+              <span className="active-filters__label">{tr("Active Filters:", "الفلاتر النشطة:")}</span>
 
               {filterCategory && (
                 <span className="filter-chip">
-                  Category: {categoryLabels[filterCategory] || filterCategory}
+                  {tr("Category:", "الفئة:")} {categoryLabel(filterCategory)}
                   <button
                     type="button"
                     onClick={() => {
                       setFilterCategory("");
                       setSearchParams({});
                     }}
-                    title="Remove category filter"
+                    title={tr("Remove category filter", "إزالة فلتر الفئة")}
                   >
                     ×
                   </button>
@@ -320,11 +326,11 @@ function Shop() {
 
               {filterMaterial && (
                 <span className="filter-chip">
-                  Material: {materialLabels[filterMaterial] || filterMaterial}
+                  {tr("Material:", "الخامة:")} {materialLabel(filterMaterial)}
                   <button
                     type="button"
                     onClick={() => setFilterMaterial("")}
-                    title="Remove material filter"
+                    title={tr("Remove material filter", "إزالة فلتر الخامة")}
                   >
                     ×
                   </button>
@@ -333,11 +339,11 @@ function Shop() {
 
               {priceLimit < MAX_CATALOG_PRICE && (
                 <span className="filter-chip">
-                  Price: Up to ${priceLimit}
+                  {tr(`Price: Up to $${priceLimit}`, `السعر: حتى ${priceLimit}$`)}
                   <button
                     type="button"
                     onClick={() => setPriceLimit(MAX_CATALOG_PRICE)}
-                    title="Remove price limit"
+                    title={tr("Remove price limit", "إزالة حد السعر")}
                   >
                     ×
                   </button>
@@ -346,11 +352,11 @@ function Shop() {
 
               {searchTerm && (
                 <span className="filter-chip">
-                  Search: "{searchTerm}"
+                  {tr("Search:", "بحث:")} "{searchTerm}"
                   <button
                     type="button"
                     onClick={() => setSearchTerm("")}
-                    title="Clear search"
+                    title={tr("Clear search", "مسح البحث")}
                   >
                     ×
                   </button>
@@ -359,11 +365,11 @@ function Shop() {
 
               {sortOrder && (
                 <span className="filter-chip">
-                  Sort: {sortOrder === "low-to-high" ? "Price Low-High" : sortOrder === "high-to-low" ? "Price High-Low" : "Top Rated"}
+                  {tr("Sort:", "الترتيب:")} {sortLabel(sortOrder)}
                   <button
                     type="button"
                     onClick={() => setSortOrder("")}
-                    title="Reset sort"
+                    title={tr("Reset sort", "إعادة ضبط الترتيب")}
                   >
                     ×
                   </button>
@@ -375,7 +381,7 @@ function Shop() {
                 className="filter-chip--clear-all ms-auto"
                 onClick={handleResetFilters}
               >
-                <i className="ri-refresh-line me-1"></i> Reset All Filters
+                <i className="ri-refresh-line me-1"></i> {tr("Reset All Filters", "إعادة ضبط كل الفلاتر")}
               </button>
             </div>
           )}
@@ -383,7 +389,11 @@ function Shop() {
           {/* Results Count Meta */}
           <div className="shop__results-meta">
             <span>
-              Showing <strong>{filteredProducts.length}</strong> atelier piece{filteredProducts.length === 1 ? "" : "s"}
+              {isAr ? (
+                <>عرض <strong>{filteredProducts.length}</strong> {filteredProducts.length === 1 ? "قطعة" : "قطع"} من الأتيليه</>
+              ) : (
+                <>Showing <strong>{filteredProducts.length}</strong> atelier piece{filteredProducts.length === 1 ? "" : "s"}</>
+              )}
             </span>
           </div>
 
@@ -392,14 +402,14 @@ function Shop() {
             {filteredProducts.length === 0 ? (
               <div className="no-products">
                 <i className="ri-search-eye-line fs-2 d-block mb-2 text-muted"></i>
-                No pieces found matching your selected criteria.
+                {tr("No pieces found matching your selected criteria.", "لا توجد قطع مطابقة لاختياراتك.")}
                 <div className="mt-3">
                   <button
                     type="button"
                     className="buy__btn"
                     onClick={handleResetFilters}
                   >
-                    Clear Filters
+                    {tr("Clear Filters", "مسح الفلاتر")}
                   </button>
                 </div>
               </div>

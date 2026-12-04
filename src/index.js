@@ -2,11 +2,16 @@ import React, {useEffect} from "react";
 import ReactDOM from "react-dom/client";
 import "remixicon/fonts/remixicon.css";
 import "bootstrap/dist/css/bootstrap.css";
+import "@fontsource/cairo/400.css";
+import "@fontsource/cairo/600.css";
+import "@fontsource/cairo/700.css";
+import "@fontsource/cairo/800.css";
 
 import App from "./App";
 import {BrowserRouter, useLocation} from "react-router-dom";
 import store from "./redux/store";
 import {Provider} from "react-redux";
+import {LanguageProvider} from "./custom-hooks/useLanguage";
 import {ToastContainer} from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import "./styles/customToast.css";
@@ -43,7 +48,8 @@ root.render(
   <React.StrictMode>
     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <Provider store={store}>
-        <ScrollToTop />
+        <LanguageProvider>
+          <ScrollToTop />
 
         <ToastContainer
           position="bottom-right"
@@ -58,6 +64,7 @@ root.render(
           toastClassName="atelier-luxury-toast"
         />
         <App />
+        </LanguageProvider>
       </Provider>
     </BrowserRouter>
   </React.StrictMode>

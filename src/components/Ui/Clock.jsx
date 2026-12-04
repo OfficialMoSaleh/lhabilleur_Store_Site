@@ -1,8 +1,11 @@
 import React from "react";
 import { useState, useEffect } from "react";
 import "../../styles/clock.css";
+import useLanguage from "../../custom-hooks/useLanguage";
 
 const Clock = () => {
+  const { lang } = useLanguage();
+  const isAr = lang === 'ar';
   const [days, setDays] = useState();
   const [hours, setHours] = useState();
   const [minutes, setMinutes] = useState();
@@ -44,7 +47,7 @@ const Clock = () => {
       <div className="clock__data d-flex align-items-center gap-3">
         <div className="text-center">
           <div className="text-white fs-3 mb-2 fw-bold">{days ?? 0}</div>
-          <h5 className="text-white fs-6">Days</h5>
+          <h5 className="text-white fs-6">{isAr ? 'أيام' : 'Days'}</h5>
         </div>
         <span className="text-white fs-3">:</span>
       </div>
@@ -52,7 +55,7 @@ const Clock = () => {
       <div className="clock__data d-flex align-items-center gap-3">
         <div className="text-center">
           <div className="text-white fs-3 mb-2 fw-bold">{hours ?? 0}</div>
-          <h5 className="text-white fs-6">Hours</h5>
+          <h5 className="text-white fs-6">{isAr ? 'ساعات' : 'Hours'}</h5>
         </div>
         <span className="text-white fs-3">:</span>
       </div>
@@ -60,7 +63,7 @@ const Clock = () => {
       <div className="clock__data d-flex align-items-center gap-3">
         <div className="text-center">
           <div className="text-white fs-3 mb-2 fw-bold">{minutes ?? 0}</div>
-          <h5 className="text-white fs-6">Minutes</h5>
+          <h5 className="text-white fs-6">{isAr ? 'دقائق' : 'Minutes'}</h5>
         </div>
         <span className="text-white fs-3">:</span>
       </div>
@@ -68,7 +71,7 @@ const Clock = () => {
       <div className="clock__data d-flex align-items-center gap-3">
         <div className="text-center">
           <div className="text-white fs-3 mb-2 fw-bold">{seconds ?? 0}</div>
-          <h5 className="text-white fs-6">Seconds</h5>
+          <h5 className="text-white fs-6">{isAr ? 'ثواني' : 'Seconds'}</h5>
         </div>
       </div>
     </div>

@@ -3,8 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { subscribeToProducts, getInitialProducts } from '../../services/productService';
 import { getProductImg, handleImgError } from '../../utils/imageHelper';
+import useLanguage from '../../custom-hooks/useLanguage';
 
 const QuickSearchModal = ({ isOpen, onClose }) => {
+  const { lang, tr, localize, categoryLabel } = useLanguage();
+  const isAr = lang === 'ar';
   const [query, setQuery] = useState('');
   const [productsList, setProductsList] = useState(getInitialProducts);
   const inputRef = useRef(null);
@@ -43,7 +46,9 @@ const QuickSearchModal = ({ isOpen, onClose }) => {
         .filter(
           (p) =>
             p.productName.toLowerCase().includes(query.toLowerCase()) ||
-            p.category.toLowerCase().includes(query.toLowerCase())
+            (p.productNameAr || '').includes(query.trim()) ||
+            p.category.toLowerCase().includes(query.toLowerCase()) ||
+            categoryLabel(p.category).toLowerCase().includes(query.trim().toLowerCase())
         )
         .slice(0, 6)
     : [];
@@ -76,8 +81,8 @@ const QuickSearchModal = ({ isOpen, onClose }) => {
                 ref={inputRef}
                 type="text"
                 className="quick-search__input"
-                placeholder="Search atelier pieces, sofas, chairs, horology..."
-                aria-label="Search atelier pieces, sofas, chairs, horology"
+                placeholder={isAr ? 'ابحث عن قطع الأثاث، الكنب، الكراسي، الإضاءة...' : 'Search atelier pieces, sofas, chairs, horology...'}
+                aria-label={tr('Search atelier pieces, sofas, chairs, horology', 'ابحث عن قطع الأتيليه والكنب والكراسي')}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
@@ -86,7 +91,7 @@ const QuickSearchModal = ({ isOpen, onClose }) => {
                   type="button"
                   className="quick-search__clear-btn"
                   onClick={() => setQuery('')}
-                  aria-label="Clear query"
+                  aria-label={tr('Clear query', 'مسح البحث')}
                 >
                   <i className="ri-close-line"></i>
                 </button>
@@ -95,7 +100,7 @@ const QuickSearchModal = ({ isOpen, onClose }) => {
                 type="button"
                 className="quick-search__close-btn"
                 onClick={onClose}
-                aria-label="Close search"
+                aria-label={tr('Close search', 'إغلاق البحث')}
               >
                 ESC
               </button>
@@ -104,29 +109,29 @@ const QuickSearchModal = ({ isOpen, onClose }) => {
             <div className="quick-search__body">
               {query.trim() === '' ? (
                 <div className="quick-search__suggestions">
-                  <span className="quick-search__label">Popular Collections</span>
+                  <span className="quick-search__label">{isAr ? 'المجموعات الشائعة' : 'Popular Collections'}</span>
                   <div className="quick-search__tags">
                     <button type="button" onClick={() => handleCategoryClick('sofa')}>
-                      Sofas & Couches
+                      {isAr ? 'الكنب والأرائك' : 'Sofas & Couches'}
                     </button>
                     <button type="button" onClick={() => handleCategoryClick('chair')}>
-                      Armchairs
+                      {isAr ? 'الكراسي' : 'Armchairs'}
                     </button>
                     <button type="button" onClick={() => handleCategoryClick('table')}>
-                      Tables & Consoles
+                      {isAr ? 'الطاولات والكونسول' : 'Tables & Consoles'}
                     </button>
                     <button type="button" onClick={() => handleCategoryClick('lighting')}>
-                      Designer Lighting
+                      {isAr ? 'إضاءة المصممين' : 'Designer Lighting'}
                     </button>
                     <button type="button" onClick={() => handleCategoryClick('decor')}>
-                      Home Accents
+                      {tr('Home Accents', 'ديكور وإكسسوارات')}
                     </button>
                   </div>
                 </div>
               ) : filteredResults.length > 0 ? (
                 <div className="quick-search__results">
                   <span className="quick-search__label">
-                    Matching Pieces ({filteredResults.length})
+                    {tr('Matching Pieces', 'القطع المطابقة')} ({filteredResults.length})
                   </span>
                   <div className="quick-search__list">
                     {filteredResults.map((item) => (
@@ -138,12 +143,12 @@ const QuickSearchModal = ({ isOpen, onClose }) => {
                         <img
                           src={getProductImg(item)}
                           onError={(e) => handleImgError(e, item)}
-                          alt={item.productName}
+                          alt={localize(item, 'productName')}
                           className="quick-search__thumb"
                         />
                         <div className="quick-search__meta">
-                          <span className="quick-search__cat">{item.category}</span>
-                          <h6 className="quick-search__title">{item.productName}</h6>
+                          <span className="quick-search__cat">{categoryLabel(item.category)}</span>
+                          <h6 className="quick-search__title">{localize(item, 'productName')}</h6>
                         </div>
                         <span className="quick-search__price">${item.price}</span>
                       </div>
@@ -153,7 +158,7 @@ const QuickSearchModal = ({ isOpen, onClose }) => {
               ) : (
                 <div className="quick-search__empty text-center py-4">
                   <i className="ri-search-eye-line fs-2 text-muted mb-2 d-block"></i>
-                  <p className="m-0 text-muted">No pieces found matching "{query}"</p>
+                  <p className="m-0 text-muted">{isAr ? `لا توجد قطع تطابق «${query}»` : `No pieces found matching "${query}"`}</p>
                 </div>
               )}
             </div>

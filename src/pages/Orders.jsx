@@ -10,9 +10,14 @@ import InvoiceModal from '../components/Ui/InvoiceModal';
 import OrderTracker from '../components/Ui/OrderTracker';
 import { getProductImg, handleImgError } from '../utils/imageHelper';
 import '../styles/orders.css';
+import useLanguage from '../custom-hooks/useLanguage';
+import useOrderLabels from '../custom-hooks/useOrderLabels';
 
 const Orders = () => {
   const { currentUser } = useAuth();
+  const { lang, tr, localize } = useLanguage();
+  const isAr = lang === 'ar';
+  const { statusLabel, paymentLabel } = useOrderLabels();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
@@ -46,13 +51,13 @@ const Orders = () => {
   }, [currentUser]);
 
   const handleCancel = async (order) => {
-    if (!window.confirm(`Cancel order #${order.orderNumber}? This cannot be undone.`)) return;
+    if (!window.confirm(tr(`Cancel order #${order.orderNumber}? This cannot be undone.`, `هل تريد إلغاء الطلب #${order.orderNumber}؟ لا يمكن التراجع عن هذا الإجراء.`))) return;
     try {
       await cancelUserOrder(order.id);
       setOrders((prev) => prev.map((o) => (o.id === order.id ? { ...o, status: 'Cancelled' } : o)));
-      toast.success('Order cancelled');
+      toast.success(tr('Order cancelled', 'تم إلغاء الطلب'));
     } catch {
-      toast.error('Could not cancel this order. It may already be processing.');
+      toast.error(tr('Could not cancel this order. It may already be processing.', 'تعذّر إلغاء هذا الطلب، فقد يكون قيد التجهيز بالفعل.'));
     }
   };
 
@@ -99,10 +104,10 @@ const Orders = () => {
   };
 
   const formatDate = (dateString) => {
-    if (!dateString) return 'Recent';
+    if (!dateString) return tr('Recent', 'حديث');
     try {
       const date = new Date(dateString);
-      return date.toLocaleDateString('en-US', {
+      return date.toLocaleDateString(isAr ? 'ar-EG' : 'en-US', {
         year: 'numeric',
         month: 'short',
         day: 'numeric',
@@ -115,8 +120,8 @@ const Orders = () => {
   };
 
   return (
-    <Helmet title="My Orders | L'HABILLEUR">
-      <CommonSection title="My Orders" />
+    <Helmet title={tr('My Orders', 'طلباتي')}>
+      <CommonSection title={isAr ? "طلباتي" : "My Orders"} />
       <section className="orders__section">
         <Container>
           {/* Stats Overview */}
@@ -127,7 +132,7 @@ const Orders = () => {
               </div>
               <div className="orders__stat-info">
                 <h3>{stats.total}</h3>
-                <span>Total Orders Placed</span>
+                <span>{isAr ? 'إجمالي الطلبات' : 'Total Orders Placed'}</span>
               </div>
             </div>
 
@@ -137,7 +142,7 @@ const Orders = () => {
               </div>
               <div className="orders__stat-info">
                 <h3>{stats.pending}</h3>
-                <span>Pending Approval</span>
+                <span>{isAr ? 'قيد المراجعة' : 'Pending Approval'}</span>
               </div>
             </div>
 
@@ -147,7 +152,7 @@ const Orders = () => {
               </div>
               <div className="orders__stat-info">
                 <h3>{stats.delivered}</h3>
-                <span>Delivered Parcels</span>
+                <span>{isAr ? 'تم تسليمها' : 'Delivered Parcels'}</span>
               </div>
             </div>
           </div>
@@ -159,28 +164,28 @@ const Orders = () => {
               className={`orders__filter-btn ${filter === 'all' ? 'active' : ''}`}
               onClick={() => setFilter('all')}
             >
-              All Orders ({orders.length})
+              {isAr ? `كل الطلبات (${orders.length})` : `All Orders (${orders.length})`}
             </button>
             <button
               type="button"
               className={`orders__filter-btn ${filter === 'pending' ? 'active' : ''}`}
               onClick={() => setFilter('pending')}
             >
-              Pending ({stats.pending})
+              {isAr ? `قيد الانتظار (${stats.pending})` : `Pending (${stats.pending})`}
             </button>
             <button
               type="button"
               className={`orders__filter-btn ${filter === 'processing' ? 'active' : ''}`}
               onClick={() => setFilter('processing')}
             >
-              Processing
+              {isAr ? 'قيد التجهيز' : 'Processing'}
             </button>
             <button
               type="button"
               className={`orders__filter-btn ${filter === 'delivered' ? 'active' : ''}`}
               onClick={() => setFilter('delivered')}
             >
-              Delivered ({stats.delivered})
+              {tr(`Delivered (${stats.delivered})`, `تم التسليم (${stats.delivered})`)}
             </button>
           </div>
 
@@ -192,9 +197,9 @@ const Orders = () => {
                 role="status"
                 style={{ width: '3rem', height: '3rem', color: 'var(--primary-color)' }}
               >
-                <span className="visually-hidden">Loading orders...</span>
+                <span className="visually-hidden">{tr('Loading orders...', 'جارٍ تحميل الطلبات...')}</span>
               </div>
-              <p className="text-muted fw-semibold">Fetching your order history...</p>
+              <p className="text-muted fw-semibold">{tr('Fetching your order history...', 'جارٍ تحميل سجل طلباتك...')}</p>
             </div>
           ) : filteredOrders.length === 0 ? (
             <div className="orders__empty-state">
@@ -203,14 +208,14 @@ const Orders = () => {
               </div>
               <h3>
                 {filter === 'all'
-                  ? "You haven't placed any orders yet"
-                  : `No orders found with status "${filter}"`}
+                  ? tr("You haven't placed any orders yet", 'لم تقم بأي طلبات بعد')
+                  : tr(`No orders found with status "${filter}"`, `لا توجد طلبات بحالة "${statusLabel(filter)}"`)}
               </h3>
               <p>
-                Browse our atelier collections of handcrafted luxury furniture and timeless designs.
+                {tr('Browse our atelier collections of handcrafted luxury furniture and timeless designs.', 'تصفّح مجموعات الأتيليه من الأثاث الفاخر المصنوع يدوياً والتصاميم الخالدة.')}
               </p>
               <Link to="/shop" className="orders__browse-btn">
-                <i className="ri-store-2-line"></i> Browse Atelier Catalog
+                <i className="ri-store-2-line"></i> {tr('Browse Atelier Catalog', 'تصفّح كتالوج الأتيليه')}
               </Link>
             </div>
           ) : (
@@ -227,13 +232,15 @@ const Orders = () => {
                           {formatDate(order.createdAt)}
                         </span>
                         <span className="text-muted small">
-                          ({order.items?.length || 0} product{(order.items?.length || 0) === 1 ? '' : 's'})
+                          ({isAr
+                            ? `${order.items?.length || 0} ${(order.items?.length || 0) === 1 ? 'منتج' : 'منتجات'}`
+                            : `${order.items?.length || 0} product${(order.items?.length || 0) === 1 ? '' : 's'}`})
                         </span>
                       </div>
 
                       <div>
                         <span className={`order__status-badge ${getStatusClass(order.status)}`}>
-                          {getStatusIcon(order.status)} {order.status || 'Pending'}
+                          {getStatusIcon(order.status)} {statusLabel(order.status)}
                         </span>
                       </div>
                     </div>
@@ -256,13 +263,13 @@ const Orders = () => {
                             <img
                               src={getProductImg(item)}
                               onError={(e) => handleImgError(e, item)}
-                              alt={item.productName}
+                              alt={localize(item, 'productName')}
                               className="order__item-thumb"
                             />
                             <div className="order__item-details">
-                              <h6 className="order__item-name">{item.productName}</h6>
+                              <h6 className="order__item-name">{localize(item, 'productName')}</h6>
                               <div className="order__item-pricing">
-                                Qty: {item.quantity} × ${item.price}
+                                {tr('Qty:', 'الكمية:')} {item.quantity} × ${item.price}
                               </div>
                             </div>
                             <div className="order__item-subtotal">
@@ -277,7 +284,7 @@ const Orders = () => {
                     <div className="order__card-footer">
                       <div className="order__shipping-snippet">
                         <i className="ri-map-pin-2-line"></i>
-                        <strong>Shipping to: </strong>
+                        <strong>{tr('Shipping to: ', 'الشحن إلى: ')}</strong>
                         {order.customerName} ({order.phoneNumber}) — {order.shippingAddress?.address},{' '}
                         {order.shippingAddress?.city}, {order.shippingAddress?.country}
                       </div>
@@ -287,9 +294,9 @@ const Orders = () => {
                           type="button"
                           className="order__invoice-btn"
                           onClick={() => setSelectedInvoiceOrder(order)}
-                          title="Print Official Atelier Invoice"
+                          title={tr('Print Official Atelier Invoice', 'طباعة الفاتورة الرسمية للأتيليه')}
                         >
-                          <i className="ri-printer-line me-1"></i> Print Invoice
+                          <i className="ri-printer-line me-1"></i> {tr('Print Invoice', 'طباعة الفاتورة')}
                         </button>
 
                         {(order.status || 'Pending') === 'Pending' && (
@@ -298,16 +305,16 @@ const Orders = () => {
                             className="order__invoice-btn"
                             onClick={() => handleCancel(order)}
                           >
-                            <i className="ri-close-circle-line me-1"></i> Cancel Order
+                            <i className="ri-close-circle-line me-1"></i> {tr('Cancel Order', 'إلغاء الطلب')}
                           </button>
                         )}
 
                         <span className="badge bg-light text-dark border px-3 py-2 small">
                           <i className="ri-money-dollar-circle-line text-success me-1"></i>
-                          {order.paymentMethod || 'Cash on Delivery'}
+                          {paymentLabel(order.paymentMethod)}
                         </span>
                         <div className="order__total-amount">
-                          Total: ${order.totalAmount}
+                          {tr('Total:', 'الإجمالي:')} ${order.totalAmount}
                         </div>
                       </div>
                     </div>

@@ -1,6 +1,6 @@
 # L'Habilleur — Luxury Furniture Store
 
-A single-page e-commerce storefront for a luxury furniture and home-decor brand, with a customer account area and an admin dashboard. Built with Create React App, Redux Toolkit and Firebase (Authentication, Cloud Firestore, Cloud Storage).
+A single-page e-commerce storefront for a luxury furniture and home-decor brand, with a customer account area and an admin dashboard. Built with Create React App, Redux Toolkit and Firebase (Authentication, Cloud Firestore) and Cloudinary for images. Everything runs on free plans.
 
 **Live demo:** https://lhabilleur-store.vercel.app/
 
@@ -19,7 +19,7 @@ This is a portfolio project. Payments are cash on delivery only, and some parts 
 
 **Accounts**
 - Sign up / sign in with email and password or Google; password reset by email
-- Optional avatar upload on sign-up (Cloud Storage)
+- Optional avatar upload on sign-up (Cloudinary)
 - Profile page: personal details, default shipping address (pre-fills checkout), password change, order stats
 - Orders page with a step-by-step order tracker and a printable invoice
 
@@ -45,7 +45,7 @@ Versions are the ranges in `package.json`.
 | UI | React ^18.3.1, React-Bootstrap ^2.10.10, Bootstrap ^5.3.8, Remix Icon ^2.5.0 |
 | Routing | React Router ^6.30.6 |
 | State | Redux Toolkit ^1.9.7, React Redux ^8.1.3 |
-| Backend | Firebase JS SDK ^9.16.0 (Auth, Firestore, Storage) |
+| Backend | Firebase JS SDK ^9.16.0 (Auth, Firestore) + Cloudinary (images) |
 | Animation / toasts | Framer Motion ^8.5.3, React-Toastify ^9.1.3 |
 | Hosting | Vercel (`vercel.json` rewrites all paths to `index.html`) |
 
@@ -80,7 +80,12 @@ The Firebase web config lives in `src/firebase.config.js`. Firebase web config v
 1. Create a Firebase project and a Web app, then paste its config into `src/firebase.config.js`.
 2. **Authentication:** enable the Email/Password and Google providers. Add your local and deployed domains under *Authorized domains*.
 3. **Firestore:** create a database. The app uses these collections: `products`, `orders`, `users`, `coupons`, `reviews`, `settings`.
-4. **Storage** (optional): enable it if you want avatar uploads on sign-up.
+4. **Images (Cloudinary, free):** Firebase Storage needs the paid Blaze plan, so product photos and sign-up avatars are uploaded to Cloudinary instead.
+   1. Create a free account at cloudinary.com and copy your **Cloud name** from the dashboard.
+   2. *Settings → Upload → Upload presets → Add upload preset*: set **Signing mode = Unsigned**, and (recommended) restrict it: folder `lhabilleur`, allowed formats `jpg,png,webp`, max file size 5 MB.
+   3. Put both values in `.env` (see `.env.example`) and in Vercel's Environment Variables, then rebuild:
+      `REACT_APP_CLOUDINARY_CLOUD_NAME`, `REACT_APP_CLOUDINARY_UPLOAD_PRESET`.
+   Without them, admin photo uploads fall back to a compressed image saved inside the Firestore document.
 5. **Deploy the security rules** from this repo (requires the [Firebase CLI](https://firebase.google.com/docs/cli)):
 
    ```bash
@@ -88,7 +93,6 @@ The Firebase web config lives in `src/firebase.config.js`. Firebase web config v
    firebase login
    firebase use --add                       # pick your project
    firebase deploy --only firestore:rules
-   firebase deploy --only storage           # if Storage is enabled
    ```
 
 The app will not work correctly for admins until the rules are deployed and an admin exists.
@@ -106,7 +110,7 @@ After that, this admin can promote or demote other users from the dashboard's Cl
 
 ## Security model
 
-The checks in the React code (`AdminRoute`, the header link, etc.) only hide UI. The real enforcement is in `firestore.rules` and `storage.rules`:
+The checks in the React code (`AdminRoute`, the header link, etc.) only hide UI. The real enforcement is in `firestore.rules`:
 
 | Collection | Read | Write |
 | --- | --- | --- |
@@ -117,8 +121,6 @@ The checks in the React code (`AdminRoute`, the header link, etc.) only hide UI.
 | `coupons` | signed-in users (needed for checkout validation) | admins |
 | `users/{uid}` | the owner and admins | the owner (any field except `role`); admins change other users' `role` only |
 | `orders` | the owner and admins | the owner creates their own order; admins change status / courier / tracking or delete |
-| Storage `user_avatars/{uid}_{timestamp}` | anyone | the signed-in owner uploads an image under 5 MB |
-| Storage `product_images/*` | anyone | admins upload images under 2 MB (admin flag read from Firestore) or delete |
 
 Everything else is denied.
 
@@ -144,7 +146,7 @@ Pieces created only in one admin's browser (local custom products) have no serve
 - Coupon validation also runs in the browser, so any signed-in user can read all coupon codes. This would move into the same Cloud Function.
 - Stock is checked and decremented by the `placeOrder` function only for Firestore products that have a `stockQuantity`. Base-catalog products show a deterministic placeholder number and are not limited.
 - The base catalog is a static file (`src/assets/data/products.js`); admin-created or edited products are stored in Firestore and cached in `localStorage`.
-- Product photos uploaded by admins go to Cloud Storage (`product_images/`, admin-only writes). Photos saved before this change are Base64 inside the Firestore document; the Atelier Catalog tab shows a one-click button to move them.
+- Product photos uploaded by admins go to Cloudinary (`lhabilleur/product_images/`); only the image URL is saved in Firestore. Photos saved earlier as Base64 inside the Firestore document can be moved with the one-click button in the Atelier Catalog tab. The unsigned preset means uploads are not tied to admin login, so keep the preset restricted (folder, formats, size). Old photos are not deleted from Cloudinary when a product is removed (that needs the API secret, which must never be in the browser).
 - Store settings: the storefront reads the announcement text (first banner slide) and the maintenance status (pauses checkout). Delivery pricing is configurable: a flat `shippingFee` below `freeShippingThreshold` (subtotal before vouchers); fee 0 keeps delivery free. Pausing the delivery fleet blocks checkout. The server recomputes the same rule.
 - Contact and Services submissions are saved to the Firestore `messages` collection (admins only). Admins read and manage them in the dashboard's Concierge Inbox tab (new / read / replied, reply by email, delete). Visitors can write without signing in, so enable Firebase App Check to limit spam.
 - Customers can cancel an order only while it is `Pending` (Orders page; enforced in `firestore.rules`).
@@ -172,7 +174,7 @@ lhabilleur_Store_Site/
 │   ├── utils/              # image helper
 │   └── firebase.config.js
 ├── firestore.rules         # Firestore security rules
-├── storage.rules           # Cloud Storage security rules
+├── storage.rules           # Firebase Storage rules (unused: images are on Cloudinary)
 ├── firebase.json           # Firebase CLI config (points to the rules files)
 ├── .env.example            # non-secret dev settings
 └── vercel.json             # SPA rewrites

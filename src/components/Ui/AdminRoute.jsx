@@ -2,10 +2,12 @@ import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import useAuth from '../../custom-hooks/useAuth';
 import { toast } from 'react-toastify';
+import useLanguage from '../../custom-hooks/useLanguage';
 
 const AdminRoute = ({ children }) => {
   const { currentUser, loading, verified } = useAuth();
   const location = useLocation();
+  const { tr } = useLanguage();
 
   // Wait for the live auth state and the role read from Firestore (not the local cache).
   if (loading || !verified) {
@@ -19,9 +21,9 @@ const AdminRoute = ({ children }) => {
           role="status"
           style={{ width: '3rem', height: '3rem', color: '#c59b27' }}
         >
-          <span className="visually-hidden">Loading Atelier Command Center...</span>
+          <span className="visually-hidden">{tr('Loading Atelier Command Center...', 'جارٍ تحميل مركز إدارة الأتيليه...')}</span>
         </div>
-        <p className="text-muted fw-semibold">Verifying Atelier Administrator Credentials...</p>
+        <p className="text-muted fw-semibold">{tr('Verifying Atelier Administrator Credentials...', 'جارٍ التحقق من صلاحيات مدير الأتيليه...')}</p>
       </div>
     );
   }
@@ -36,7 +38,7 @@ const AdminRoute = ({ children }) => {
   const isAdmin = currentUser.role === 'admin';
 
   if (!isAdmin) {
-    toast.error('Access restricted. Atelier Command Center requires administrator credentials.');
+    toast.error(tr('Access restricted. Atelier Command Center requires administrator credentials.', 'الوصول مقيّد. يتطلب مركز إدارة الأتيليه صلاحيات المدير.'));
     return <Navigate to="/" replace />;
   }
 

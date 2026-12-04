@@ -137,7 +137,7 @@ service cloud.firestore {
            ])
         && incoming().userId == request.auth.uid
         && incoming().status == 'Pending'
-        && incoming().paymentMethod == 'Cash on Delivery'
+        && incoming().paymentMethod in ['Cash on Delivery', 'InstaPay / Mobile Wallet', 'PayPal / Online Card']
         && incoming().orderNumber is string
         && incoming().customerName is string && incoming().customerName.size() > 0
         && incoming().phoneNumber is string && incoming().phoneNumber.size() > 0

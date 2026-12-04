@@ -200,7 +200,7 @@ export const getAllProducts = async () => {
  */
 export const saveProduct = async (productData) => {
   try {
-    const id = productData.id || `piece-${Date.now().toString().slice(-6)}`;
+    const id = String(productData.id || `piece-${Date.now().toString().slice(-6)}`);
     const stockQuantity =
       productData.stockQuantity !== undefined && productData.stockQuantity !== null && !isNaN(Number(productData.stockQuantity))
         ? Math.max(0, Number(productData.stockQuantity))
@@ -208,7 +208,7 @@ export const saveProduct = async (productData) => {
         ? Math.max(0, Number(productData.stock))
         : 15;
 
-    const productWithMeta = {
+    const rawProduct = {
       ...productData,
       id,
       price: Number(productData.price) || 0,
@@ -219,6 +219,11 @@ export const saveProduct = async (productData) => {
       updatedAt: new Date().toISOString(),
       createdAt: productData.createdAt || new Date().toISOString(),
     };
+
+    // Firestore rejects documents containing `undefined` values.
+    const productWithMeta = Object.fromEntries(
+      Object.entries(rawProduct).filter(([, v]) => v !== undefined)
+    );
 
     // 1. Sync to Cloud Firestore. Errors must reach the admin: a silent local-only
     // save would look successful while customers still see the old price/stock.
@@ -287,6 +292,7 @@ const DEFAULT_SETTINGS = {
   freeShippingThreshold: 500,
   shippingFee: 0, // 0 = delivery is free for everyone until the admin sets a fee
   announcementText: 'Complimentary White-Glove Delivery Across Egypt & Overseas Commissions',
+  announcementTextAr: '', // optional; storefront falls back to built-in Arabic copy when empty
 };
 
 export const getStoreSettings = async () => {

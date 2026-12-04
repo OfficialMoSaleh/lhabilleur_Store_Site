@@ -37,6 +37,31 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+[dir="rtl"] body,
+[dir="rtl"] .admin__dashboard,
+[dir="rtl"] h1,
+[dir="rtl"] h2,
+[dir="rtl"] h3,
+[dir="rtl"] h4,
+[dir="rtl"] h5,
+[dir="rtl"] h6,
+[dir="rtl"] p,
+[dir="rtl"] span,
+[dir="rtl"] a,
+[dir="rtl"] button,
+[dir="rtl"] input,
+[dir="rtl"] select,
+[dir="rtl"] textarea,
+[dir="rtl"] label {
+  font-family: "Cairo", "Montserrat", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* Preserve RemixIcon font-family in RTL */
+[dir="rtl"] [class^="ri-"],
+[dir="rtl"] [class*=" ri-"] {
+  font-family: "remixicon" !important;
+}
+
 h1,
 h2,
 h3,

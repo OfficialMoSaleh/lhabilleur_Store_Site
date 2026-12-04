@@ -39,6 +39,7 @@ const wishlistSlice = createSlice({
         state.wishlistItems.push({
           id: item.id,
           productName: item.productName,
+          productNameAr: item.productNameAr,
           price: item.price,
           imgUrl: item.imgUrl,
           category: item.category,

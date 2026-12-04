@@ -13,9 +13,10 @@ import { auth, googleProvider, db } from '../firebase.config';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { toast } from 'react-toastify';
 import { motion } from 'framer-motion';
-import { getAuthErrorMessage } from '../services/authErrors';
+import useAuthErrorMessage from '../custom-hooks/useAuthErrorMessage';
 import useAuth from '../custom-hooks/useAuth';
 import bannerImg from '../assets/images/banner-1.jpg';
+import useLanguage from '../custom-hooks/useLanguage';
 
 import { useDispatch } from 'react-redux';
 import { cartActions } from '../redux/slices/cartSlice';
@@ -44,6 +45,13 @@ const GoogleIcon = () => (
 );
 
 const LogIn = () => {
+  const { lang, tr } = useLanguage();
+  const isAr = lang === 'ar';
+  const getAuthErrorMessage = useAuthErrorMessage();
+  const alreadyRegisteredMsg = tr(
+    'You already have an account! Please enter your password to sign in.',
+    'لديك حساب بالفعل! يرجى إدخال كلمة المرور لتسجيل الدخول.'
+  );
   const { currentUser, loading: authLoading } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -58,7 +66,7 @@ const LogIn = () => {
   const [errorMessage, setErrorMessage] = useState('');
   const [infoMessage, setInfoMessage] = useState(
     location.state?.alreadyRegistered
-      ? 'You already have an account! Please enter your password to sign in.'
+      ? alreadyRegisteredMsg
       : ''
   );
 
@@ -75,9 +83,10 @@ const LogIn = () => {
 
   useEffect(() => {
     if (location.state?.alreadyRegistered) {
-      setInfoMessage('You already have an account! Please enter your password to sign in.');
-      toast.info('You are already registered! Please enter your password to sign in.');
+      setInfoMessage(alreadyRegisteredMsg);
+      toast.info(tr('You are already registered! Please enter your password to sign in.', 'أنت مسجّل بالفعل! يرجى إدخال كلمة المرور لتسجيل الدخول.'));
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.state]);
 
   const signin = async (e) => {
@@ -85,7 +94,7 @@ const LogIn = () => {
     setErrorMessage('');
 
     if (!email.trim() || !password) {
-      const msg = 'Please enter both your email and password.';
+      const msg = tr('Please enter both your email and password.', 'يرجى إدخال البريد الإلكتروني وكلمة المرور.');
       setErrorMessage(msg);
       toast.error(msg);
       return;
@@ -131,14 +140,14 @@ const LogIn = () => {
       setLoading(false);
 
       if (isAdminAccount) {
-        toast.success(`Welcome to the Atelier Command Center, ${profileData.displayName}!`, {
+        toast.success(tr(`Welcome to the Atelier Command Center, ${profileData.displayName}!`, `مرحباً بك في مركز إدارة الأتيليه، ${profileData.displayName}!`), {
           icon: '👑',
           autoClose: 3500,
         });
         navigate('/admin');
       } else {
         const redirectTarget = location.state?.from || '/';
-        toast.success(`Welcome back, ${profileData.displayName}!`);
+        toast.success(tr(`Welcome back, ${profileData.displayName}!`, `مرحباً بعودتك، ${profileData.displayName}!`));
         navigate(redirectTarget);
       }
     } catch (error) {
@@ -199,7 +208,7 @@ const LogIn = () => {
 
       setGoogleLoading(false);
       const redirectTarget = location.state?.from || '/';
-      toast.success(`Welcome back, ${profileData.displayName}!`);
+      toast.success(tr(`Welcome back, ${profileData.displayName}!`, `مرحباً بعودتك، ${profileData.displayName}!`));
       navigate(redirectTarget);
     } catch (error) {
       setGoogleLoading(false);
@@ -214,7 +223,7 @@ const LogIn = () => {
 
 
   return (
-    <Helmet title="Sign In | L'HABILLEUR">
+    <Helmet title={tr('Sign In', 'تسجيل الدخول')}>
       <section className="auth__section">
         <div className="auth__container-wide">
           <motion.div
@@ -232,27 +241,27 @@ const LogIn = () => {
               <div className="auth__banner-content">
                 <div className="auth__banner-brand">
                   <h2>L'HABILLEUR</h2>
-                  <p>Experience the art of living with premium furniture & handcrafted lifestyle collections.</p>
+                  <p>{isAr ? 'عش فن الحياة مع أرقى الأثاث والتصاميم المصنوعة يدوياً.' : 'Experience the art of living with premium furniture & handcrafted lifestyle collections.'}</p>
                 </div>
 
                 <div className="auth__banner-features">
                   <div className="auth__feature-item">
                     <i className="ri-shield-star-line"></i>
-                    <span>Official Warranty on All Items</span>
+                    <span>{isAr ? 'ضمان رسمي على جميع القطع' : 'Official Warranty on All Items'}</span>
                   </div>
                   <div className="auth__feature-item">
                     <i className="ri-customer-service-2-line"></i>
-                    <span>24/7 Dedicated Support</span>
+                    <span>{isAr ? 'دعم مخصص على مدار الساعة' : '24/7 Dedicated Support'}</span>
                   </div>
                   <div className="auth__feature-item">
                     <i className="ri-secure-payment-line"></i>
-                    <span>Secure & Encrypted Checkout</span>
+                    <span>{isAr ? 'دفع آمن ومشفر بالكامل' : 'Secure & Encrypted Checkout'}</span>
                   </div>
                 </div>
 
                 <div className="auth__banner-footer">
                   <i className="ri-shield-check-fill"></i>
-                  <span>Encrypted 256-bit SSL connection</span>
+                  <span>{isAr ? 'اتصال آمن بتشفير SSL بقوة 256 بت' : 'Encrypted 256-bit SSL connection'}</span>
                 </div>
               </div>
             </div>
@@ -260,8 +269,8 @@ const LogIn = () => {
             {/* Right Column: Interactive Sign In Form */}
             <div className="auth__form-side">
               <div className="auth__header-compact">
-                <h2>Welcome Back</h2>
-                <p>Sign in to manage your orders, cart & wishlist</p>
+                <h2>{isAr ? 'مرحباً بعودتك' : 'Welcome Back'}</h2>
+                <p>{isAr ? 'سجّل الدخول لإدارة طلباتك وسلة التسوق والمفضلة' : 'Sign in to manage your orders, cart & wishlist'}</p>
               </div>
 
               {errorMessage && (
@@ -287,23 +296,23 @@ const LogIn = () => {
               >
                 {googleLoading ? (
                   <>
-                    <i className="ri-loader-4-line ri-spin"></i> Connecting to Google...
+                    <i className="ri-loader-4-line ri-spin"></i> {isAr ? 'جاري الاتصال بجوجل...' : 'Connecting to Google...'}
                   </>
                 ) : (
                   <>
-                    <GoogleIcon /> Continue with Google
+                    <GoogleIcon /> {isAr ? 'المتابعة عبر جوجل' : 'Continue with Google'}
                   </>
                 )}
               </button>
 
               <div className="auth__divider">
-                <span>or sign in with email</span>
+                <span>{isAr ? 'أو سجّل الدخول بالبريد الإلكتروني' : 'or sign in with email'}</span>
               </div>
 
               <form onSubmit={signin} noValidate>
                 {/* Email */}
                 <div className="auth__form-group">
-                  <label htmlFor="login-email">Email Address</label>
+                  <label htmlFor="login-email">{isAr ? 'البريد الإلكتروني' : 'Email Address'}</label>
                   <div className="auth__input-wrapper">
                     <i className="ri-mail-line auth__input-icon"></i>
                     <input
@@ -320,14 +329,14 @@ const LogIn = () => {
 
                 {/* Password */}
                 <div className="auth__form-group">
-                  <label htmlFor="login-password">Password</label>
+                  <label htmlFor="login-password">{isAr ? 'كلمة المرور' : 'Password'}</label>
                   <div className="auth__input-wrapper">
                     <i className="ri-lock-line auth__input-icon"></i>
                     <input
                       id="login-password"
                       type={showPassword ? 'text' : 'password'}
                       className="auth__input"
-                      placeholder="Enter your password"
+                      placeholder={isAr ? 'أدخل كلمة المرور' : 'Enter your password'}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
@@ -336,7 +345,7 @@ const LogIn = () => {
                       type="button"
                       className="auth__toggle-password"
                       onClick={() => setShowPassword(!showPassword)}
-                      aria-label="Toggle password visibility"
+                      aria-label={showPassword ? tr('Hide password', 'إخفاء كلمة المرور') : tr('Show password', 'إظهار كلمة المرور')}
                     >
                       <i className={showPassword ? 'ri-eye-off-line' : 'ri-eye-line'}></i>
                     </button>
@@ -353,7 +362,7 @@ const LogIn = () => {
                       onChange={(e) => setRememberMe(e.target.checked)}
                       className="auth__checkbox"
                     />
-                    <span>Remember me</span>
+                    <span>{isAr ? 'تذكرني' : 'Remember me'}</span>
                   </label>
 
                   <Link
@@ -361,7 +370,7 @@ const LogIn = () => {
                     state={{ email }}
                     className="auth__forgot-link"
                   >
-                    Forgot password?
+                    {isAr ? 'نسيت كلمة المرور؟' : 'Forgot password?'}
                   </Link>
                 </div>
 
@@ -369,17 +378,17 @@ const LogIn = () => {
                 <button type="submit" className="auth__submit-btn" disabled={loading || googleLoading}>
                   {loading ? (
                     <>
-                      <i className="ri-loader-4-line ri-spin"></i> Loading Account...
+                      <i className="ri-loader-4-line ri-spin"></i> {isAr ? 'جارٍ تحميل حسابك...' : 'Loading Account...'}
                     </>
                   ) : (
                     <>
-                      Sign In <i className="ri-login-box-line"></i>
+                      {isAr ? 'تسجيل الدخول' : 'Sign In'} <i className="ri-login-box-line"></i>
                     </>
                   )}
                 </button>
 
                 <div className="auth__footer-text">
-                  Don't have an account? <Link to="/signup">Create an account</Link>
+                  {isAr ? 'ليس لديك حساب؟' : "Don't have an account?"} <Link to="/signup">{isAr ? 'إنشاء حساب جديد' : 'Create an account'}</Link>
                 </div>
               </form>
             </div>

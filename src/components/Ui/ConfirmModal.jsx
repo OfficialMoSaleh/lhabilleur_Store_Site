@@ -1,21 +1,28 @@
 import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import '../../styles/confirm-modal.css';
+import useLanguage from '../../custom-hooks/useLanguage';
 
 const ConfirmModal = ({
   isOpen,
   onClose,
   onConfirm,
-  title = 'Confirmation Required',
-  badge = 'Atelier Action',
+  title,
+  badge,
   message,
   children,
-  confirmText = 'Confirm',
-  cancelText = 'Cancel',
+  confirmText,
+  cancelText,
   confirmVariant = 'primary', // 'primary' | 'danger' | 'warning'
   icon = 'ri-question-line',
   isLoading = false,
 }) => {
+  const { tr } = useLanguage();
+  const titleText = title === undefined ? tr('Confirmation Required', 'تأكيد مطلوب') : title;
+  const badgeText = badge === undefined ? tr('Atelier Action', 'إجراء الأتيليه') : badge;
+  const confirmLabel = confirmText === undefined ? tr('Confirm', 'تأكيد') : confirmText;
+  const cancelLabel = cancelText === undefined ? tr('Cancel', 'إلغاء') : cancelText;
+
   // Close on ESC key
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -44,8 +51,8 @@ const ConfirmModal = ({
                 <i className={icon}></i>
               </div>
               <div className="confirm-modal__title-area">
-                {badge && <span className="confirm-modal__badge">{badge}</span>}
-                <h4 className="confirm-modal__title">{title}</h4>
+                {badgeText && <span className="confirm-modal__badge">{badgeText}</span>}
+                <h4 className="confirm-modal__title">{titleText}</h4>
               </div>
             </div>
 
@@ -61,7 +68,7 @@ const ConfirmModal = ({
                 onClick={onClose}
                 disabled={isLoading}
               >
-                {cancelText}
+                {cancelLabel}
               </button>
               <button
                 type="button"
@@ -72,10 +79,10 @@ const ConfirmModal = ({
                 {isLoading ? (
                   <>
                     <i className="ri-loader-4-line ri-spin"></i>
-                    <span>Processing...</span>
+                    <span>{tr('Processing...', 'جارٍ التنفيذ...')}</span>
                   </>
                 ) : (
-                  confirmText
+                  confirmLabel
                 )}
               </button>
             </div>
