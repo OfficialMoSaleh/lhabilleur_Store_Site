@@ -134,7 +134,7 @@ Requires the Firebase **Blaze** plan. Steps, in this order:
 2. `node scripts/export-catalog.js` (re-run whenever `src/assets/data/products.js` changes), then `cd functions && npm install && npm test`.
 3. `firebase deploy --only functions`
 4. In Vercel, set `REACT_APP_USE_ORDER_FUNCTION=true` and redeploy. Place a test order and check the totals.
-5. Only after that works, remove `allow create` from the `orders` rule in `firestore.rules` (and the `coupons` read rule) and run `firebase deploy --only firestore:rules`. Until then a modified client can still write orders directly.
+5. Only after that works, remove `allow create` from the `orders` rule in `firestore.rules` and run `firebase deploy --only firestore:rules`. Until then a modified client can still write orders directly.
 
 Pieces created only in one admin's browser (local custom products) have no server price and will be rejected by the function; create them in Firestore instead.
 
