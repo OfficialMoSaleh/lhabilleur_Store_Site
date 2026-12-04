@@ -112,6 +112,7 @@ The checks in the React code (`AdminRoute`, the header link, etc.) only hide UI.
 | --- | --- | --- |
 | `products` | anyone | admins |
 | `settings` | anyone | admins |
+| `messages` | admins | anyone can create a Contact/Consultation message (validated fields); admins change `status` or delete |
 | `reviews` | anyone | signed-in users create reviews as themselves (rating 1–5, text up to 2000 chars); admins edit/delete |
 | `coupons` | signed-in users (needed for checkout validation) | admins |
 | `users/{uid}` | the owner and admins | the owner (any field except `role`); admins change other users' `role` only |
@@ -144,7 +145,7 @@ Pieces created only in one admin's browser (local custom products) have no serve
 - The base catalog is a static file (`src/assets/data/products.js`); admin-created or edited products are stored in Firestore and cached in `localStorage`.
 - Product images uploaded by admins are stored as Base64 inside the Firestore document, so large images can hit Firestore's 1 MiB document limit.
 - Store settings: the storefront reads the announcement text (first banner slide) and the maintenance status (pauses checkout). The delivery toggle and free-shipping threshold are still not used.
-- Contact and Services submissions are saved to the Firestore `messages` collection (admins only). There is no admin screen for them yet: read them in the Firebase console. Visitors can write without signing in, so enable Firebase App Check to limit spam.
+- Contact and Services submissions are saved to the Firestore `messages` collection (admins only). Admins read and manage them in the dashboard's Concierge Inbox tab (new / read / replied, reply by email, delete). Visitors can write without signing in, so enable Firebase App Check to limit spam.
 - Customers can cancel an order only while it is `Pending` (Orders page; enforced in `firestore.rules`).
 - There are no automated tests.
 

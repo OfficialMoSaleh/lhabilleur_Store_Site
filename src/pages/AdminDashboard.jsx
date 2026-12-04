@@ -19,12 +19,15 @@ import {
   deleteProduct,
   getStoreSettings,
   updateStoreSettings,
+  isBaseCatalogProduct,
 } from '../services/adminService';
+import { getMessages, updateMessageStatus, deleteMessage } from '../services/messageService';
 import {
   getCoupons,
   createCoupon,
   toggleCouponStatus,
   deleteCoupon,
+  seedStarterCoupons,
 } from '../services/couponService';
 import OrderTracker from '../components/Ui/OrderTracker';
 import InvoiceModal from '../components/Ui/InvoiceModal';
@@ -93,6 +96,9 @@ const AdminDashboard = () => {
 
   // VIP Promo Vouchers State
   const [coupons, setCoupons] = useState([]);
+  const [messages, setMessages] = useState([]);
+  const [messageFilter, setMessageFilter] = useState('all'); // all | new | read | replied
+  const [expandedMessageId, setExpandedMessageId] = useState(null);
   const [couponFormData, setCouponFormData] = useState({
     code: '',
     type: 'percentage',
@@ -145,18 +151,31 @@ const AdminDashboard = () => {
   const loadDashboardData = useCallback(async () => {
     try {
       setRefreshing(true);
-      const [ordersData, usersData, productsData, settingsData, couponsData] = await Promise.all([
-        getAllOrders().catch(() => []),
-        getUsersList().catch(() => []),
-        getAllProducts().catch(() => []),
-        getStoreSettings().catch(() => null),
-        getCoupons().catch(() => []),
+      // A failed section is reported (not silently shown as empty) so a rules or
+      // permission problem is visible instead of looking like "no data".
+      const failed = [];
+      const safe = (name, fallback) => (err) => {
+        console.error(`Admin load failed: ${name}`, err);
+        failed.push(name);
+        return fallback;
+      };
+      const [ordersData, usersData, productsData, settingsData, couponsData, messagesData] = await Promise.all([
+        getAllOrders().catch(safe('orders', [])),
+        getUsersList().catch(safe('clients', [])),
+        getAllProducts().catch(safe('products', [])),
+        getStoreSettings().catch(safe('settings', null)),
+        getCoupons().catch(safe('vouchers', [])),
+        getMessages().catch(safe('messages', [])),
       ]);
       setOrders(ordersData);
       setUsers(usersData);
       setProducts(productsData);
       setCoupons(couponsData);
+      setMessages(messagesData);
       if (settingsData) setStoreSettings(settingsData);
+      if (failed.length) {
+        toast.error(`Could not load: ${failed.join(', ')}. Check you are signed in as admin and the Firestore rules are deployed.`, { autoClose: 9000 });
+      }
     } catch (error) {
       console.error('Failed to load dashboard data:', error);
       toast.error('Could not refresh store data');
@@ -178,14 +197,16 @@ const AdminDashboard = () => {
             `✨ New Haute-Couture Commission Placed: #${newest.orderNumber || 'ORD'} ($${newest.totalAmount})`,
             { autoClose: 7000 }
           );
-          setOrders(freshOrders);
         }
+        // Keep the table in sync with status changes made by customers (cancellations) or other admins.
+        const sig = (list) => list.map((o) => `${o.id}:${o.status}:${o.trackingNumber || ''}`).join('|');
+        if (freshOrders && sig(freshOrders) !== sig(orders)) setOrders(freshOrders);
       } catch (e) {
         // silent fallback
       }
     }, 12000);
     return () => clearInterval(radar);
-  }, [orders.length, playLuxuryChime]);
+  }, [orders, playLuxuryChime]);
 
   useEffect(() => {
     loadDashboardData();
@@ -369,8 +390,8 @@ const AdminDashboard = () => {
         prev.map((ord) => (ord.id === orderId ? { ...ord, status: newStatus } : ord))
       );
       toast.success(`Order #${orderId.slice(0, 6)} updated to ${newStatus}`);
-    } catch {
-      toast.error('Failed to update order status');
+    } catch (err) {
+      toast.error(`Failed to update order status${err?.code ? ` (${err.code})` : ''}`);
     }
   };
 
@@ -395,8 +416,8 @@ const AdminDashboard = () => {
 
       toast.success(`Order #${courierDispatchOrder.orderNumber || courierDispatchOrder.id.slice(0, 6)} dispatched via ${courierName}!`);
       setCourierDispatchOrder(null);
-    } catch {
-      toast.error('Failed to save courier dispatch info');
+    } catch (err) {
+      toast.error(`Failed to save courier dispatch info${err?.code ? ` (${err.code})` : ''}`);
     }
   };
 
@@ -413,8 +434,8 @@ const AdminDashboard = () => {
       );
       toast.success(`Updated ${selectedOrderIds.length} orders to ${newStatus}`);
       setSelectedOrderIds([]);
-    } catch {
-      toast.error('Bulk update failed');
+    } catch (err) {
+      toast.error(`Bulk update failed${err?.code ? ` (${err.code})` : ''}`);
     }
   };
 
@@ -441,8 +462,8 @@ const AdminDashboard = () => {
         setOrders((prev) => prev.filter((ord) => ord.id !== orderId));
         setSelectedOrderIds((prev) => prev.filter((id) => id !== orderId));
         toast.info(`Order #${orderNumber} removed from database`);
-      } catch {
-        toast.error('Failed to delete order');
+      } catch (err) {
+        toast.error(`Failed to delete order${err?.code ? ` (${err.code})` : ''}`);
       }
     }
   };
@@ -609,29 +630,49 @@ const AdminDashboard = () => {
     setIsAddProductOpen(true);
   };
 
-  // Convert uploaded image file to high-quality Base64 Data URL for instant storage
+  // Downscale + re-encode the uploaded image before storing it as a Base64 data URL.
+  // Firestore documents are capped at 1 MiB, so a raw phone photo would fail to save.
   const handleProductImageUpload = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 8 * 1024 * 1024) {
-      toast.error('Image file must be under 8MB');
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please choose an image file');
+      return;
+    }
+    if (file.size > 12 * 1024 * 1024) {
+      toast.error('Image file must be under 12MB');
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = reader.result;
-      setProductFormData((prev) => ({
-        ...prev,
-        imgUrl: dataUrl,
-      }));
-      toast.success('Image loaded! Click "Save to Catalog" to commit.');
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const MAX = 900;
+      const scale = Math.min(1, MAX / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+
+      let dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+      if (dataUrl.length > 600 * 1024) dataUrl = canvas.toDataURL('image/jpeg', 0.6);
+      if (dataUrl.length > 700 * 1024) {
+        toast.error('Image is still too large after compression. Use a smaller image or an image URL.');
+        return;
+      }
+      setProductFormData((prev) => ({ ...prev, imgUrl: dataUrl }));
+      toast.success(`Image ready (${Math.round(dataUrl.length / 1024)} KB). Click "Save to Catalog" to commit.`);
     };
-    reader.onerror = () => {
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
       toast.error('Failed to read image file');
     };
-    reader.readAsDataURL(file);
+    img.src = url;
   };
 
   // Save Product (Add or Edit) with Cloud Firestore Sync
@@ -669,8 +710,8 @@ const AdminDashboard = () => {
 
       setIsAddProductOpen(false);
       setEditingProduct(null);
-    } catch {
-      toast.error('Failed to save product piece');
+    } catch (err) {
+      toast.error(`Failed to save product piece${err?.code ? ` (${err.code})` : ''}`);
     }
   };
 
@@ -693,20 +734,24 @@ const AdminDashboard = () => {
       toast.info(
         `"${piece.productName}" is now ${updatedStatus ? `In Stock (${newStockQty} units)` : 'Out of Stock'}`
       );
-    } catch {
-      toast.error('Failed to update stock status');
+    } catch (err) {
+      toast.error(`Failed to update stock status${err?.code ? ` (${err.code})` : ''}`);
     }
   };
 
   // Delete Piece
   const handleDeletePiece = async (id, name) => {
+    if (isBaseCatalogProduct(id)) {
+      toast.warning(`"${name}" ships with the app and would reappear. Mark it Out of Stock instead.`);
+      return;
+    }
     if (window.confirm(`Delete "${name}" from atelier catalog?`)) {
       try {
         await deleteProduct(id);
         setProducts((prev) => prev.filter((p) => p.id !== id));
         toast.info(`"${name}" removed from catalog`);
-      } catch {
-        toast.error('Failed to delete piece');
+      } catch (err) {
+        toast.error(`Failed to delete piece${err?.code ? ` (${err.code})` : ''}`);
       }
     }
   };
@@ -718,10 +763,40 @@ const AdminDashboard = () => {
       const updated = await updateStoreSettings(storeSettings);
       setStoreSettings(updated);
       toast.success('Atelier Storefront settings saved and synchronized!');
-    } catch {
-      toast.error('Failed to save store settings');
+    } catch (err) {
+      toast.error(`Failed to save store settings${err?.code ? ` (${err.code})` : ''}`);
     }
   };
+
+
+  // Concierge inbox (Contact + Services submissions)
+  const handleMessageStatus = async (msg, status) => {
+    try {
+      await updateMessageStatus(msg.id, status);
+      setMessages((prev) => prev.map((m) => (m.id === msg.id ? { ...m, status } : m)));
+    } catch (err) {
+      toast.error(`Failed to update message${err?.code ? ` (${err.code})` : ''}`);
+    }
+  };
+
+  const handleOpenMessage = (msg) => {
+    const opening = expandedMessageId !== msg.id;
+    setExpandedMessageId(opening ? msg.id : null);
+    if (opening && msg.status === 'new') handleMessageStatus(msg, 'read');
+  };
+
+  const handleDeleteMessage = async (msg) => {
+    if (!window.confirm(`Delete the message from ${msg.name || msg.email}? This cannot be undone.`)) return;
+    try {
+      await deleteMessage(msg.id);
+      setMessages((prev) => prev.filter((m) => m.id !== msg.id));
+      toast.info('Message deleted');
+    } catch (err) {
+      toast.error(`Failed to delete message${err?.code ? ` (${err.code})` : ''}`);
+    }
+  };
+
+  const visibleMessages = messages.filter((m) => messageFilter === 'all' || m.status === messageFilter);
 
   // Direct Admin Logout
   const handleAdminLogout = async () => {
@@ -739,13 +814,14 @@ const AdminDashboard = () => {
   // Client Lifetime Analytics (LTV & Order History Aggregation)
   const clientProfiles = useMemo(() => {
     return users.map((usr) => {
-      const clientOrders = orders.filter(
-        (o) =>
-          (o.userEmail && o.userEmail.toLowerCase() === (usr.email || '').toLowerCase()) ||
-          (o.customerName && o.customerName.toLowerCase() === (usr.displayName || '').toLowerCase())
-      );
+      // Match by uid (orders always carry userId). Matching by display name would merge
+      // two different customers who share a name.
+      const clientOrders = orders.filter((o) => o.userId === usr.id);
 
-      const totalSpent = clientOrders.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
+      // Cancelled orders are not revenue.
+      const totalSpent = clientOrders
+        .filter((o) => (o.status || '').toLowerCase() !== 'cancelled')
+        .reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
       const ordersCount = clientOrders.length;
       const latestOrder = clientOrders[0]?.createdAt;
 
@@ -816,7 +892,7 @@ const AdminDashboard = () => {
       );
       toast.info(`Voucher "${coupon.code}" is now ${updatedStatus ? 'ACTIVE' : 'PAUSED'}.`);
     } catch (err) {
-      toast.error('Failed to toggle voucher status');
+      toast.error(`Failed to toggle voucher status${err?.code ? ` (${err.code})` : ''}`);
     }
   };
 
@@ -827,7 +903,7 @@ const AdminDashboard = () => {
       setCoupons((prev) => prev.filter((c) => c.id !== coupon.id));
       toast.success(`Voucher "${coupon.code}" removed.`);
     } catch (err) {
-      toast.error('Failed to remove voucher');
+      toast.error(`Failed to remove voucher${err?.code ? ` (${err.code})` : ''}`);
     }
   };
 
@@ -977,6 +1053,18 @@ const AdminDashboard = () => {
             >
               <i className="ri-coupon-3-line"></i> VIP Vouchers & Promos
               <span className="admin__tab-badge">{coupons.filter(c => c.active).length}</span>
+            </button>
+
+
+            <button
+              type="button"
+              className={`admin__tab-btn ${activeTab === 'messages' ? 'active' : ''}`}
+              onClick={() => setActiveTab('messages')}
+            >
+              <i className="ri-mail-line"></i> Concierge Inbox
+              {messages.filter((m) => m.status === 'new').length > 0 && (
+                <span className="admin__tab-badge">{messages.filter((m) => m.status === 'new').length}</span>
+              )}
             </button>
 
             <button
@@ -2097,6 +2185,128 @@ const AdminDashboard = () => {
             </motion.div>
           )}
 
+          {/* TAB: CONCIERGE INBOX */}
+          {activeTab === 'messages' && (
+            <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
+              <div className="admin__chart-panel">
+                <div className="admin__chart-header">
+                  <div>
+                    <h3 className="admin__chart-title">
+                      <i className="ri-mail-line" style={{ color: 'var(--admin-gold)' }}></i>
+                      Concierge Inbox
+                    </h3>
+                    <div className="admin__chart-subtitle">
+                      Contact messages and VIP consultation requests
+                    </div>
+                  </div>
+                  <div className="d-flex gap-2 flex-wrap">
+                    {['all', 'new', 'read', 'replied'].map((f) => (
+                      <button
+                        key={f}
+                        type="button"
+                        className={`btn btn-sm ${messageFilter === f ? 'btn-warning' : 'btn-outline-secondary'}`}
+                        onClick={() => setMessageFilter(f)}
+                      >
+                        {f.charAt(0).toUpperCase() + f.slice(1)}
+                        {f !== 'all' && ` (${messages.filter((m) => m.status === f).length})`}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {visibleMessages.length === 0 ? (
+                  <div className="text-center py-4 text-muted">No messages here yet.</div>
+                ) : (
+                  <div className="d-flex flex-column gap-2">
+                    {visibleMessages.map((msg) => {
+                      const open = expandedMessageId === msg.id;
+                      const isNew = msg.status === 'new';
+                      const subject =
+                        msg.type === 'consultation'
+                          ? `VIP consultation: ${msg.spaceType || 'space'}`
+                          : msg.subject || 'Contact message';
+                      return (
+                        <div
+                          key={msg.id}
+                          style={{
+                            border: `1px solid ${isNew ? 'var(--admin-gold)' : 'rgba(255,255,255,0.12)'}`,
+                            borderRadius: 10,
+                            background: 'rgba(255,255,255,0.03)',
+                          }}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => handleOpenMessage(msg)}
+                            style={{ all: 'unset', cursor: 'pointer', display: 'block', width: '100%', boxSizing: 'border-box', padding: '12px 16px' }}
+                          >
+                            <div className="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                              <div>
+                                <strong className="text-white">{msg.name}</strong>
+                                <span className="text-muted small ms-2">{msg.email}</span>
+                                <div className="small" style={{ color: '#cbd5e1' }}>{subject}</div>
+                              </div>
+                              <div className="d-flex align-items-center gap-2">
+                                <span className="badge" style={{ background: 'rgba(255,255,255,0.08)', color: '#cbd5e1' }}>
+                                  {msg.type === 'consultation' ? 'Consultation' : 'Contact'}
+                                </span>
+                                <span
+                                  className="badge"
+                                  style={{
+                                    background: isNew ? 'rgba(212,175,55,0.2)' : 'rgba(255,255,255,0.06)',
+                                    color: isNew ? 'var(--admin-gold)' : '#94a3b8',
+                                  }}
+                                >
+                                  {msg.status || 'new'}
+                                </span>
+                                <span className="text-muted small">{formatDate(msg.createdAt)}</span>
+                              </div>
+                            </div>
+                          </button>
+
+                          {open && (
+                            <div style={{ padding: '0 16px 14px', color: '#e2e8f0' }}>
+                              <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', marginBottom: 12 }}>
+                                {msg.message || <em className="text-muted">No message text.</em>}
+                              </div>
+                              {msg.type === 'consultation' && (
+                                <div className="small text-muted mb-2">
+                                  Space: {msg.spaceType || '-'} · Mode: {msg.consultationMode || '-'}
+                                </div>
+                              )}
+                              {msg.phone && <div className="small text-muted mb-2">Phone: {msg.phone}</div>}
+                              <div className="d-flex gap-2 flex-wrap">
+                                <a
+                                  className="btn btn-sm btn-warning"
+                                  href={`mailto:${encodeURIComponent(msg.email)}?subject=${encodeURIComponent('Re: ' + subject)}`}
+                                  onClick={() => msg.status !== 'replied' && handleMessageStatus(msg, 'replied')}
+                                >
+                                  <i className="ri-reply-line me-1"></i> Reply by email
+                                </a>
+                                {msg.status !== 'replied' && (
+                                  <button type="button" className="btn btn-sm btn-outline-light" onClick={() => handleMessageStatus(msg, 'replied')}>
+                                    Mark replied
+                                  </button>
+                                )}
+                                {msg.status !== 'new' && (
+                                  <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => handleMessageStatus(msg, 'new')}>
+                                    Mark unread
+                                  </button>
+                                )}
+                                <button type="button" className="btn btn-sm btn-outline-danger ms-auto" onClick={() => handleDeleteMessage(msg)}>
+                                  <i className="ri-delete-bin-line me-1"></i> Delete
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          )}
+
           {/* TAB 5: ATELIER LIVE STORE CONTROLS & SETTINGS */}
           {activeTab === 'settings' && (
             <motion.div
@@ -2230,6 +2440,29 @@ const AdminDashboard = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3 }}
             >
+              {coupons.length === 0 && (
+                <div className="admin__chart-panel" style={{ marginBottom: 16 }}>
+                  <strong className="text-white">No vouchers in Cloud Firestore yet.</strong>
+                  <p className="text-muted small mb-2">
+                    Checkout (and the server-side order function) only accept vouchers stored in Firestore.
+                    Import the starter set (ATELIER10, LUXURY50, ROYAL20, COUTURE15) or create your own below.
+                  </p>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline-warning"
+                    onClick={async () => {
+                      try {
+                        setCoupons(await seedStarterCoupons());
+                        toast.success('Starter vouchers imported');
+                      } catch (err) {
+                        toast.error(`Import failed${err?.code ? ` (${err.code})` : ''}`);
+                      }
+                    }}
+                  >
+                    Import starter vouchers
+                  </button>
+                </div>
+              )}
               {/* Promo Engine Overview KPIs */}
               <Row className="g-3 mb-4">
                 <Col lg="3" sm="6">

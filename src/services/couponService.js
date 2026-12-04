@@ -68,14 +68,12 @@ const DEFAULT_COUPONS = [
 export const getCoupons = async () => {
   try {
     const querySnapshot = await getDocs(collection(db, 'coupons'));
-    if (!querySnapshot.empty) {
-      const list = [];
-      querySnapshot.forEach((docSnap) => {
-        list.push({ id: docSnap.id, ...docSnap.data() });
-      });
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(list));
-      return list;
-    }
+    const list = [];
+    querySnapshot.forEach((docSnap) => {
+      list.push({ id: docSnap.id, ...docSnap.data() });
+    });
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(list));
+    return list;
   } catch (error) {
     console.warn('Firestore coupons unavailable, reading from local cache:', error.message);
   }
@@ -90,8 +88,19 @@ export const getCoupons = async () => {
     }
   }
 
-  localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(DEFAULT_COUPONS));
-  return DEFAULT_COUPONS;
+  return [];
+};
+
+/**
+ * Admin one-click import of the starter vouchers into Firestore (only used when the
+ * collection is empty). The placeOrder function reads coupons from Firestore only.
+ */
+export const seedStarterCoupons = async () => {
+  for (const c of DEFAULT_COUPONS) {
+    const { id, ...data } = c;
+    await setDoc(doc(db, 'coupons', id), { ...data, usageCount: 0, serverTime: serverTimestamp() });
+  }
+  return getCoupons();
 };
 
 /**
@@ -115,14 +124,10 @@ export const createCoupon = async (couponData) => {
 
   const id = `coupon-${code.toLowerCase()}-${Date.now().toString().slice(-4)}`;
 
-  try {
-    await setDoc(doc(db, 'coupons', id), {
-      ...newCoupon,
-      serverTime: serverTimestamp(),
-    });
-  } catch (err) {
-    console.warn('Could not persist coupon to cloud, caching locally:', err.message);
-  }
+  await setDoc(doc(db, 'coupons', id), {
+    ...newCoupon,
+    serverTime: serverTimestamp(),
+  });
 
   // Update local cache
   const current = await getCoupons();
@@ -137,12 +142,7 @@ export const createCoupon = async (couponData) => {
  */
 export const toggleCouponStatus = async (couponId, currentStatus) => {
   const newStatus = !currentStatus;
-  try {
-    const ref = doc(db, 'coupons', couponId);
-    await updateDoc(ref, { active: newStatus });
-  } catch (err) {
-    console.warn('Could not toggle coupon in cloud:', err.message);
-  }
+  await updateDoc(doc(db, 'coupons', couponId), { active: newStatus });
 
   const current = await getCoupons();
   const updated = current.map((c) => (c.id === couponId ? { ...c, active: newStatus } : c));
@@ -155,12 +155,7 @@ export const toggleCouponStatus = async (couponId, currentStatus) => {
  * Delete a coupon
  */
 export const deleteCoupon = async (couponId) => {
-  try {
-    const ref = doc(db, 'coupons', couponId);
-    await deleteDoc(ref);
-  } catch (err) {
-    console.warn('Could not delete coupon in cloud:', err.message);
-  }
+  await deleteDoc(doc(db, 'coupons', couponId));
 
   const current = await getCoupons();
   const updated = current.filter((c) => c.id !== couponId);

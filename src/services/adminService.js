@@ -100,7 +100,7 @@ export const getUsersList = async () => {
     return users.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
   } catch (error) {
     console.error('Error fetching users in adminService:', error);
-    return [];
+    throw error;
   }
 };
 
@@ -219,13 +219,9 @@ export const saveProduct = async (productData) => {
       createdAt: productData.createdAt || new Date().toISOString(),
     };
 
-    // 1. Sync to Cloud Firestore
-    try {
-      const prodDoc = doc(db, 'products', id);
-      await setDoc(prodDoc, productWithMeta, { merge: true });
-    } catch (fsErr) {
-      console.warn('Firestore product write skipped/failed, keeping local:', fsErr);
-    }
+    // 1. Sync to Cloud Firestore. Errors must reach the admin: a silent local-only
+    // save would look successful while customers still see the old price/stock.
+    await setDoc(doc(db, 'products', id), productWithMeta, { merge: true });
 
     // 2. Cache in localStorage
     const current = getCustomProducts();
@@ -249,13 +245,8 @@ export const saveProduct = async (productData) => {
  */
 export const deleteProduct = async (productId) => {
   try {
-    // 1. Delete from Firestore
-    try {
-      const prodDoc = doc(db, 'products', productId);
-      await deleteDoc(prodDoc);
-    } catch (fsErr) {
-      console.warn('Firestore product delete skipped/failed:', fsErr);
-    }
+    // 1. Delete from Firestore (errors propagate to the admin UI)
+    await deleteDoc(doc(db, 'products', productId));
 
     // 2. Delete from localStorage
     const current = getCustomProducts();
@@ -276,6 +267,9 @@ export const deleteProduct = async (productId) => {
 // Backward-compatibility aliases
 export const saveCustomProduct = saveProduct;
 export const deleteCustomProduct = deleteProduct;
+
+/** True for pieces that ship with the app (src/assets/data/products.js). They cannot be deleted from Firestore. */
+export const isBaseCatalogProduct = (id) => productsCatalog.some((p) => String(p.id) === String(id));
 
 // ==========================================
 // Atelier Storefront Global Settings
@@ -316,13 +310,8 @@ export const updateStoreSettings = async (newSettings) => {
       updatedAt: new Date().toISOString(),
     };
 
-    // 1. Write to Firestore
-    try {
-      const settingsDoc = doc(db, 'settings', 'storefront');
-      await setDoc(settingsDoc, payload, { merge: true });
-    } catch (fsErr) {
-      console.warn('Firestore settings write skipped:', fsErr);
-    }
+    // 1. Write to Firestore (errors propagate to the admin UI)
+    await setDoc(doc(db, 'settings', 'storefront'), payload, { merge: true });
 
     // 2. Cache in localStorage
     localStorage.setItem(STORE_SETTINGS_KEY, JSON.stringify(payload));

@@ -1,4 +1,4 @@
-import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { addDoc, collection, serverTimestamp, getDocs, query, orderBy, updateDoc, deleteDoc, doc } from 'firebase/firestore';
 import { db } from '../firebase.config';
 
 const clip = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
@@ -22,4 +22,20 @@ export const submitMessage = async (type, fields) => {
     createdAt: new Date().toISOString(),
     serverTime: serverTimestamp(),
   });
+};
+
+// ---------- Admin side (allowed only for role == 'admin' by firestore.rules) ----------
+
+export const getMessages = async () => {
+  const snap = await getDocs(query(collection(db, 'messages'), orderBy('createdAt', 'desc')));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+};
+
+/** status: 'new' | 'read' | 'replied' */
+export const updateMessageStatus = async (id, status) => {
+  await updateDoc(doc(db, 'messages', id), { status });
+};
+
+export const deleteMessage = async (id) => {
+  await deleteDoc(doc(db, 'messages', id));
 };

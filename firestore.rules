@@ -181,7 +181,9 @@ service cloud.firestore {
         && incoming().message is string && incoming().message.size() <= 3000
         && incoming().status == 'new'
         && incoming().serverTime == request.time;
-      allow read, update, delete: if isAdmin();
+      allow read, delete: if isAdmin();
+      allow update: if isAdmin() && changedKeys().hasOnly(['status'])
+        && incoming().status in ['new', 'read', 'replied'];
     }
 
     // Everything else is denied by default.

@@ -242,7 +242,7 @@ const Orders = () => {
                     <OrderTracker
                       status={order.status}
                       trackingInfo={{
-                        courierName: order.courierName,
+                        courierName: order.courier || order.courierName,
                         trackingNumber: order.trackingNumber,
                       }}
                       createdAt={order.createdAt}
